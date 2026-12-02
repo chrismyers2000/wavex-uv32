@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>UV-32 custom firmware</title>
+<title>WaveX flasher for the Baofeng UV-32</title>
 <style>
   :root {
     --bg: #f4f1ea; --panel: #fffdf8; --ink: #1d1b16; --muted: #6b665a;
@@ -92,7 +92,7 @@
     <button id="btnDone" disabled>Done</button>
   </section>
 
-  <section>
+  <section hidden>
     <h2>Back up the radio's memory chip</h2>
     <p class="note">Reads the radio's second memory chip and saves it as a file. Nothing is written to the radio. Load the firmware first, keep the cable in, then click the button and start <b>Memory backup</b> in Setup on the radio. It takes about four minutes.</p>
     <button id="btnBackup" class="secondary">Back up memory chip</button> <button id="btnBackupStop" class="secondary" disabled>Stop</button>
@@ -102,19 +102,19 @@
   <section>
     <h2>2. Keys</h2>
     <ol>
-      <li><b>List / OK</b>: opens the app launcher: two pages of nine tiles. Press 1&ndash;9 or move and press OK; <b>0</b> shows the other page (Range, Tone, Waypt, Snake, Text, Heard, DTMF, 2048, Sat). Setup holds the settings list, including Font. Up/down or the knob chooses, OK or P2/P1 changes, Back closes.</li>
-      <li><b>Top side button</b>: FM broadcast radio on and off. <b>Lower side button</b>: channels &harr; VFO.</li>
-      <li><b>#</b>: switch between side A and side B. The other side is shown small at the bottom.</li>
-      <li><b>Up / down</b> or the clicking knob: next channel or frequency. Six digits tune directly (FM broadcast: four, like <b>0 9 4 9</b>).</li>
-      <li><b>P2 / P1</b>: squelch up / down. <b>*</b>: scan. <b>Back</b> (in VFO): tuning step.</li>
-      <li><b>Talk button</b>: transmits while held (3 minutes at most) on 144&ndash;148 MHz, 420&ndash;450 MHz, GMRS channels 1&ndash;7 and 15&ndash;22 and GMRS repeater inputs. Repeater channels use their offset and tone. Everywhere else it shows &ldquo;No transmit here&rdquo;.</li>
+      <li><b>OK</b>: opens the apps (Scope, Hunt, Scan, APRS, Sat, FM, Dual, Compass, S-meter, games, Setup). <b>Back</b> leaves.</li>
+      <li><b>*</b>: switch between side A and side B (also leaves FM radio).</li>
+      <li><b>#</b>: scan on and off. <b>Hold #</b>: type the repeater offset in kHz (Up = +, Down = &minus;, OK saves).</li>
+      <li><b>0&ndash;9</b>: six digits tune a frequency, or type a channel number. <b>Up / down</b> or the knob: next channel or step.</li>
+      <li><b>P2 / P1</b>: squelch up / down. <b>Top side button</b>: FM radio. <b>Lower side button</b>: channels &harr; VFO.</li>
+      <li><b>Talk button</b>: transmits while held (3 minutes at most, low power) on 144&ndash;148 MHz, 420&ndash;450 MHz, GMRS channels 1&ndash;7 and 15&ndash;22 and the GMRS repeater inputs. Everywhere else it stays in receive.</li>
     </ol>
   </section>
 
-  <section>
+  <section hidden>
     <h2>3. If something is wrong</h2>
     <button id="btnSave" class="secondary" disabled>Save results file</button>
-    <p class="note">This saves <b>uv32-fw.json</b> to your Downloads folder. Send it to Claude with what you see on the radio.</p>
+    <p class="note">This saves <b>uv32-fw.json</b> to your Downloads folder. Attach it to an issue on GitHub with what you see on the radio.</p>
     <pre id="log" aria-label="Log"></pre>
   </section>
 </main>
@@ -776,14 +776,14 @@ const MESSAGES = {
   NOT_FOUND: "The radio didn't answer. Check the cable is pushed in all the way, then click Start and turn the radio off and on when asked.",
   LOADER_SILENT: "Lost the radio while loading. Make sure it is on and the cable is seated, then click Start again.",
   LOADER_STOPPED: "Lost the radio while loading. Make sure it is on and the cable is seated, then click Start again.",
-  LOADER_REFUSED: "The radio's loader refused the program. Save the results file below and send it to Claude.",
-  WRITE_FAILED: "The radio could not store the program. Click Start again; if it happens twice, save the results file and send it to Claude."
+  LOADER_REFUSED: "The radio's loader refused the program. Open an issue on the GitHub page.",
+  WRITE_FAILED: "The radio could not store the program. Click Start again; if it happens twice, open an issue on the GitHub page."
 };
 const VERDICTS = {
-  CAPTURED: ["ok", "Recorded. Save the results file below and send it to Claude."],
-  STOPPED_EARLY: ["bad", "The program started but stopped reporting partway. Look at the radio's screen anyway, then save the results file below and send it to Claude with what you see."],
-  SILENT: ["bad", "The program was stored, but the radio reported nothing. Look at the radio's screen anyway, then save the results file below and send it to Claude with what you see."],
-  NOT_STARTED: ["bad", "The program was stored, but the radio did not start it. Nothing is harmed. Save the results file below and send it to Claude."]
+  CAPTURED: ["ok", "Recorded. Open an issue on the GitHub page."],
+  STOPPED_EARLY: ["bad", "The program started but stopped reporting partway. Look at the radio's screen anyway, then open an issue on the GitHub page with what you see."],
+  SILENT: ["bad", "The program was stored, but the radio reported nothing. Look at the radio's screen anyway, then open an issue on the GitHub page with what you see."],
+  NOT_STARTED: ["bad", "The program was stored, but the radio did not start it. Nothing is harmed. Open an issue on the GitHub page."]
 };
 
 function explain(e) {
@@ -792,7 +792,7 @@ function explain(e) {
   if (e && e.name === "NotFoundError") return "No port was picked. Click the button again and choose the CH340 port.";
   if ((e && e.name === "NetworkError") || /device has been lost|NetworkError/i.test(msg))
     return "The cable connection was lost. Reseat the plug at both ends and click Start again.";
-  return "Something went wrong: " + msg + ". Save the results file and send it to Claude.";
+  return "Something went wrong: " + msg + ". Open an issue on the GitHub page.";
 }
 
 if (typeof document !== "undefined") {

@@ -51,9 +51,10 @@ Full list: **[docs/FEATURES.md](docs/FEATURES.md)**
 
 You need: a UV-32, its USB programming cable (Kenwood-style two-pin, CH340), and **Chrome or Edge on a computer** (they support Web Serial).
 
-1. Open **[the flasher](https://uv32-wavex.github.io/wavex-uv32/)** (or download `index.html` and open it from disk).
-2. Plug in the cable, click **Connect**, pick the cable's COM port.
-3. Turn the radio on, click **Flash**. The page puts the radio in update mode by itself; no buttons to hold. It takes about a minute, then the radio restarts into WaveX.
+1. Close CHIRP if it's open, plug in the cable and turn the radio on.
+2. Open **[the flasher](https://uv32-wavex.github.io/wavex-uv32/)** (or download `index.html` and open it from disk).
+3. Click **Start** and pick the port named **USB-SERIAL CH340**. The page puts the radio in update mode by itself; no buttons to hold. It takes about 15 seconds.
+4. When the radio shows a frequency, click **Done** and unplug the cable (the speaker stays silent while the cable is in).
 
 Optional on the same page: load your own channel list from a **CHIRP CSV export**, and load satellite passes for your location.
 
