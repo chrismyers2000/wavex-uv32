@@ -1,6 +1,8 @@
 <div align="center">
 
-# 📡 WaveX — custom firmware for the Baofeng UV-32
+<img src="assets/wavex-logo.png" width="140" alt="WaveX logo">
+
+# WaveX — custom firmware for the Baofeng UV-32
 
 **A new operating system for a $30 handheld radio.** Typed repeater offsets, auto tone, FM radio that pauses when someone calls you, radio-to-radio texting, satellites, APRS, GPS, a spectrum scope, Bluetooth with a PC app, firmware updates over the air, and Pac-Man.
 
