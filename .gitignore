@@ -1,0 +1,5 @@
+*.o
+*.elf
+*.map
+src/wavex-uv32.bin
+__pycache__/
