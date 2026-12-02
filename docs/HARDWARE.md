@@ -1,0 +1,70 @@
+# Baofeng UV-32 hardware notes
+
+What WaveX knows about the radio, found by reading what the factory program does and confirming it on a real radio. Corrections welcome.
+
+## Processor and memory
+
+- **MCU:** FMD FT32F072-family, ARM Cortex-M0 at 96 MHz (8 MHz HSI × 12). No hardware divide. STM32F0-style peripherals.
+- **Flash:** 128 KB at `0x08000000`, 1 KB pages. Read-out protection is on (no debugger read), first 4 KB write-protected.
+- **RAM:** at least 16 KB from `0x20000000`.
+
+| Flash | Use |
+|---|---|
+| `0x08000000`–`0x08000FFF` | Factory update loader. **Never written by WaveX.** |
+| `0x08001000`–`0x0801EFFF` | Program (120 KB max) |
+| `0x0801F400` | WaveX: typed repeater offsets |
+| `0x0801F800` | WaveX: GPS waypoints |
+| `0x0801FC00` | WaveX: settings (32 records of 16 half-words, wear-levelled) |
+
+| RAM | Use |
+|---|---|
+| `0x20000000`–`0x20000FFF` | WaveX variables |
+| `0x20001000`–`0x2000100F` | Loader's interrupt jump table (tick, cable UART, GPS UART) |
+| below `0x20002000` | WaveX stack (grows down) |
+| `0x20002000`–`0x200037FF` | Bluetooth update routine and page buffers (only while updating) |
+
+## Update loader (the "flash" protocol)
+
+- USART1 on PA9 (TX) / PA10 (RX), 115200 8N1, through the programming cable.
+- Frames: `AA cmd arg lenHi lenLo data… crcHi crcLo EF`, CRC-16/XMODEM over `cmd…data`.
+- For ~250 ms after every reset it listens for `AA 42 00 00 00 83 F4 EF` (enter update mode). No buttons needed.
+- `01` greeting → `04` [block count] → `03` block n with exactly 1024 bytes, in order → `45` finish (restarts).
+- Status bytes: `06` ok, `E1` bad frame, `E2` out of order, `E3` write failed, `E5` not now.
+- Blocks are stored at `0x08001000 + n×1024`. Blocks 0, 1 and the last two are sent plain; in between, block n%3 == 1 is XORed with `KDHT` and n%3 == 2 with `RBGI` (bytes `00`, `FF`, the key byte and key^`FF` are left as they are).
+- The loader starts the program only if the first word (initial stack pointer) looks like a RAM address: `(word & 0x2FFE0000) == 0x20000000`.
+
+## Screen
+
+- 240 × 320 portrait, ST7789-type controller, 8-bit parallel bus.
+- D0–D7 = PB8–PB15, CS = PC10, D/C = PC11, WR = PC12, RESET = PF6, backlight = PA4 (high = on). RGB565.
+
+## Keys
+
+- Columns PB2–PB5 (inputs, pull-ups, low = pressed); rows PB12–PB15 driven low one at a time (shared with the screen bus).
+- OK and Back connect a column straight to ground (PB3, PB2).
+- Talk button: PA10 low (shared with the cable's serial receive line: needs ~48 ms of low before it counts).
+- Side buttons: PD2 (upper), PF7 (lower). Knob: PC8 / PC9.
+
+## Radio
+
+- Radio chip register-compatible with the Beken BK4819 family, on a 3-wire bus: PC13 clock, PC14 data, PC15 select.
+- PC0 / PC3 receive paths, PC1 UHF / PC2 VHF transmit paths, PC4 speaker amplifier, PC6 red transmit lamp, PC7 receive lamp.
+- Useful registers: `0x30` power/mode, `0x38`/`0x39` frequency (10 Hz units), `0x43` receive filter (`0x3028` wide, `0x4048` narrow), `0x47` audio, `0x67` signal strength (dBm ≈ value/2 − 160, not yet calibrated), `0x68` measured CTCSS (bit 15 clear = found, low 13 bits ≈ Hz × 20.65), `0x0C` status, `0x36` PA bias/gain.
+
+## FM broadcast
+
+- Separate FM chip on a 2-wire bus, PF4 data / PF5 clock, device byte `0x60`.
+- PA13 selects the audio: low = FM chip, high = radio chip.
+
+## GPS
+
+- Power: PB0 low = on. USART2 PA2/PA3, 9600 baud NMEA.
+
+## Bluetooth
+
+- BLE serial module. Power PC5 high = on. UART PB6/PB7 (AF0), 9600 baud. Link pin PA14 high when connected.
+- Service `FFE0`, data characteristic `FFE1`. See [BLUETOOTH.md](BLUETOOTH.md).
+
+## Battery
+
+- ADC channel 1 (PA1).
