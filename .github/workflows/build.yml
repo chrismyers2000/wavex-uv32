@@ -1,0 +1,23 @@
+name: Build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  firmware:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install clang and lld
+        run: sudo apt-get update && sudo apt-get install -y clang lld llvm
+      - name: Build
+        run: sh src/build.sh
+      - name: Check it matches the release binary
+        run: |
+          if cmp src/wavex-uv32.bin firmware/wavex-uv32-*.bin; then echo "identical to the release binary"; else echo "::warning::differs from firmware/ (expected if src/ changed)"; fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wavex-uv32-firmware
+          path: src/wavex-uv32.bin
