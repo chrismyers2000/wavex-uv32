@@ -80,7 +80,7 @@ Optional on the same page: load your own channel list from a **CHIRP CSV export*
 sudo apt install clang lld llvm      # or: brew install llvm lld
 cd src
 python3 gen_chans.py                 # only if you edited channels.csv
-./build.sh                           # -> wavex-uv32.bin
+sh build.sh                          # -> wavex-uv32.bin
 ```
 
 The build is reproducible: `src/` builds byte-for-byte into `firmware/wavex-uv32-6.8.bin`. GitHub Actions builds every push.
