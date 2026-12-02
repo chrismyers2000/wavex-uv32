@@ -13,6 +13,7 @@ Flash it from your browser. No software to install. The factory loader is never 
 ![Size](https://img.shields.io/badge/size-117%20of%20120%20KB-orange)
 ![MCU](https://img.shields.io/badge/MCU-Cortex--M0%20FT32F072-blue)
 ![License](https://img.shields.io/badge/license-GPL--3.0-green)
+![Views](https://komarev.com/ghpvc/?username=uv32-wavex-wavex-uv32&label=views&color=8a2be2)
 
 **[⚡ Flash it now](https://uv32-wavex.github.io/wavex-uv32/)** · **[🔵 Bluetooth Link app](https://uv32-wavex.github.io/wavex-uv32/link.html)** · **[📖 Features](docs/FEATURES.md)** · **[🛠 Hardware notes](docs/HARDWARE.md)**
 
