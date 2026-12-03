@@ -1,17 +1,21 @@
 # WaveX features
 
-Everything WaveX adds to the Baofeng UV-32, as of firmware 6.8.
+Everything WaveX adds to the Baofeng UV-32, as of firmware 7.3.
 
 ## Radio
 
 - **Two sides, A and B.** `*` swaps. Each side remembers channel or VFO and its frequency. The side you are not on is shown in the lower card.
 - **Channels and VFO.** Lower side button switches. Up to 200 channels; the flasher can load your own list from a CHIRP CSV export. Typing a frequency in VFO that matches a saved channel jumps to it.
 - **Frequency entry.** Type 6 digits (e.g. `146520`). Tuning steps 5, 6.25, 12.5, 25 and 100 kHz (Back on the home screen cycles the step).
-- **Receive modes.** Settings → Receive: **Auto** (AM in the air band 108–137 MHz, FM elsewhere), **FM**, **NFM** (narrow receive filter), **AM**.
+- **Receive modes.** Settings → Receive: **Auto** (AM in the air band 108–137 MHz with the factory's AM settings, FM elsewhere), **FM**, **NFM** (narrow receive filter), **AM**.
 - **Squelch 0–9** on P1/P2, **monitor**, **tone squelch**, CTCSS (50 standard tones) and DCS (experimental).
-- **S-meter** with S-units and dBm, plus a full-screen needle meter app with peak hold.
+- **Two squelch types** (Settings → Sq). **Factory**, the default: the radio chip decides from signal strength and noise with the factory's thresholds for each band, the way the stock firmware does; level 1–3 is usual. **Classic**: by signal strength alone, as in 6.8.
+- **S-meter** with S-units and dBm, plus a full-screen needle meter app with peak hold and a line of the chip's raw numbers (strength, noise, crackle, open or not). With the Factory squelch the home-screen meter shows nothing for noise.
 - **Dual watch.** Watches the other side; a signal there switches you to it.
-- **Scan** (`#`) through channels or VFO steps, with a **priority channel**.
+- **Scan** (`#`) through channels or VFO steps, with a **priority channel**. Settings → Scan picks a group: All, Ham, GMRS, Air or Other. While scanning, Up/Down moves on and **Back** leaves that channel out from now on (Settings → Skips brings them back).
+- **Key lock.** Hold `*`. The talk button still works.
+- **Battery saver** (Settings → Saver, off at first): after ten quiet seconds the receiver naps between short looks.
+- **Weather alert** (Settings → WX alert, experimental): checks the strongest NOAA weather channel for the alert tone every few quiet seconds.
 - **Activity log.** The last places a signal was heard are kept.
 
 ## Repeaters
@@ -19,6 +23,8 @@ Everything WaveX adds to the Baofeng UV-32, as of firmware 6.8.
 - **Typed offsets.** Hold `#` on the home screen (or Settings → Offset). Type the offset in kHz, Up = +, Down = −, OK saves. The screen shows the RX and TX frequency live, and the TX turns red if the result is outside the transmit limits.
 - **Per channel.** Every channel keeps its own offset; `#` on the offset screen returns to the value from your channel list.
 - **VFO auto offset.** With nothing typed, the VFO follows the band plan: 2 m pairs ±600 kHz, 440–445 MHz +5 MHz. A typed VFO offset is kept separately for VHF and UHF.
+- **Reverse.** Hold Back on the home screen to listen on the repeater's input; hold it again to go back.
+- **Nearest repeaters (REPEAT).** With a repeater list loaded by the flasher page (any CSV with output and input frequency or offset, tone, call sign, latitude and longitude; up to 320 FM repeaters on 2 m and 70 cm), the app lists the five closest by GPS with offset, tone, distance and direction. P2 switches between all, 2 m and 70 cm; OK tunes it in on the VFO with offset and tone set. Typing a listed frequency on the VFO applies its offset and tone too.
 - **Auto tone.** While a repeater is heard, the CTCSS tone it sends is measured and matched to the 50 standard tones. When you transmit on that frequency and the channel has no tone of its own, that tone is sent. Shown as `A` + tone on the info line (`T` = a tone you set).
 
 ## FM broadcast
@@ -30,7 +36,7 @@ Everything WaveX adds to the Baofeng UV-32, as of firmware 6.8.
 ## Transmit
 
 - Only while the talk button is held, only on: 144–148 MHz, 420–450 MHz, GMRS 1–7 and 15–22, and the GMRS repeater inputs 467.550–467.725 MHz.
-- Fixed low power, 3-minute limit per press.
+- Low, Mid or High power (Settings → TX power) with the factory's default values; GMRS channels 1–7 always use Low. 3-minute limit per press.
 - Checked on the frequency actually transmitted (after offsets), so an offset can't take you out of band.
 
 ## Apps (OK on the home screen)
@@ -40,6 +46,7 @@ Everything WaveX adds to the Baofeng UV-32, as of firmware 6.8.
 | SCOPE | Spectrum view around the current frequency. |
 | HUNT | Signal hunter: strength of one frequency, big and live, for finding a transmitter. |
 | SCAN | Scan the channel list. |
+| REPEAT | The five repeaters nearest to you by GPS; OK tunes it in. |
 | RANGE | Range scanner: sweeps a band over and over and lists where signals were found. |
 | DUAL | Dual watch on/off. |
 | FM | FM broadcast radio. |
@@ -48,7 +55,7 @@ Everything WaveX adds to the Baofeng UV-32, as of firmware 6.8.
 | WAYPT | Six saved places with distance and direction from where you are. |
 | SAT | Satellite passes (loaded by the flasher page for your location): next passes, countdown, pointing, Doppler-corrected receive. |
 | APRS | Sends your GPS position as an APRS beacon on 144.390 MHz. |
-| TEXT | Messages between radios with the radio chip's data modem: chat bubbles, delivery ticks, retries, word prediction, new-message chime, optional spoken messages. |
+| TEXT | Messages between radios with the radio chip's data modem: chat bubbles, delivery ticks, retries, new-message chime, optional spoken messages. |
 | DTMF | DTMF keypad. |
 | SMETER | Needle S-meter. |
 | PACMAN, TETRIS, SNAKE, FLAPPY | Games. |
@@ -64,6 +71,6 @@ Everything WaveX adds to the Baofeng UV-32, as of firmware 6.8.
 ## Look and feel
 
 - iPhone-style cards and pills, 3×3 app launcher with a dock, status bar with clock, signal and battery.
-- Colour themes, two font sets, normal or large text, backlight timer, spoken feedback (Settings → Speak).
+- Colour themes, normal or large text, backlight timer, spoken feedback (Settings → Speak).
 - Boot logo and jingle.
 - All settings saved to flash a few seconds after the last change.

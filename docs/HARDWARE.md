@@ -49,7 +49,15 @@ What WaveX knows about the radio, found by reading what the factory program does
 
 - Radio chip register-compatible with the Beken BK4819 family, on a 3-wire bus: PC13 clock, PC14 data, PC15 select.
 - PC0 / PC3 receive paths, PC1 UHF / PC2 VHF transmit paths, PC4 speaker amplifier, PC6 red transmit lamp, PC7 receive lamp.
-- Useful registers: `0x30` power/mode, `0x38`/`0x39` frequency (10 Hz units), `0x43` receive filter (`0x3028` wide, `0x4048` narrow), `0x47` audio, `0x67` signal strength (dBm ≈ value/2 − 160, not yet calibrated), `0x68` measured CTCSS (bit 15 clear = found, low 13 bits ≈ Hz × 20.65), `0x0C` status, `0x36` PA bias/gain.
+- Useful registers: `0x30` power/mode, `0x38`/`0x39` frequency (10 Hz units), `0x43` receive filter (`0x3028` wide, `0x4048` narrow), `0x47` audio, `0x67` signal strength (the meter shows value/2 − 140 as dBm; not calibrated against a signal generator), `0x68` measured CTCSS (bit 15 clear = found, low 13 bits ≈ Hz × 20.65), `0x0C` status, `0x36` PA bias/gain.
+
+## Squelch, the way the factory program does it
+
+- The chip makes its own decision: bit 1 of register `0x0C` is set while a signal passes three tests at once. Strength (`0x67`) against `0x78` (open threshold in the high byte, close in the low byte), noise (`0x65`, low 7 bits) against `0x4F` (close threshold in the high byte, open in the low byte), and crackle (`0x63`) against `0x4D` / `0x4E`.
+- The factory program sets `0x78` for every frequency: open = `0x73` + squelch level − a band correction, close = open − 1. Corrections: 10 on 136–150 MHz, 8 on 150–155, 6 on 155–165, 4 on 165–170, 2 on 170–180, 30 on 400–450, 28 on 450–460, 26 on 460–470, 25 above 470. Below 130 MHz it is fixed at `0x726F`.
+- `0x4F` is `0x2827` on 130–180 MHz, `0x2928` from 400 MHz and `0x2F2E` elsewhere. `0x4D` / `0x4E` stay at `0xA015` / `0x5C10`.
+- The factory program opens after 5 positive looks in a row and closes after 10 negative ones. WaveX's Factory squelch type uses the same registers and decision, with 3 looks to open and 6 to close; the Classic type compares `0x67` with 78 + 12 × level and ignores the chip's decision.
+- Readings from one radio, for scale: an empty channel on 462 MHz gave strength 111, noise 45, crackle 48 (closed); a strong station on 162 MHz gave 178, 33, 3 (open). The values above were read out on one radio and may include its calibration.
 
 ## FM broadcast
 
