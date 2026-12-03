@@ -9,8 +9,8 @@
 Flash it from your browser. No software to install. The factory loader is never touched.
 
 [![Build](../../actions/workflows/build.yml/badge.svg)](../../actions/workflows/build.yml)
-![Version](https://img.shields.io/badge/firmware-6.8-2EB7FF)
-![Size](https://img.shields.io/badge/size-117%20of%20120%20KB-orange)
+![Version](https://img.shields.io/badge/firmware-7.3-2EB7FF)
+![Size](https://img.shields.io/badge/size-111%20of%20120%20KB-orange)
 ![MCU](https://img.shields.io/badge/MCU-Cortex--M0%20FT32F072-blue)
 ![License](https://img.shields.io/badge/license-GPL--3.0-green)
 ![Views](https://komarev.com/ghpvc/?username=uv32-wavex-wavex-uv32&label=views&color=8a2be2)
@@ -21,8 +21,10 @@ Flash it from your browser. No software to install. The factory loader is never 
 
 </div>
 
-> [!WARNING]
-> Custom firmware can leave your radio not working until you flash it again. WaveX never writes the radio's first 4 KB (the update loader), so you can always go back over the programming cable, but **you use this at your own risk**. Transmitting needs the right licence (amateur and/or GMRS). Read [Legal and safety](#legal-and-safety) before you key up.
+> [!CAUTION]
+> **One way only: there is no way back to the original Baofeng firmware.** No factory firmware file for the UV-32 is available to load back, and the radio cannot give a complete copy of its own. Once WaveX is on the radio it stays on WaveX (you can always load WaveX again, or a newer version). If you may ever want the original firmware back, **do not flash**.
+>
+> WaveX never writes the radio's first 4 KB (the update loader), so an interrupted flash can simply be repeated over the cable, but **you use this at your own risk**. Transmitting needs the right licence (amateur and/or GMRS). Read [Legal and safety](#legal-and-safety) before you key up.
 
 ---
 
@@ -34,20 +36,23 @@ The UV-32 has a big colour screen, GPS, Bluetooth, an FM broadcast chip and a ca
 
 | | |
 |---|---|
-| 🔁 **Repeaters, done right** | Hold **#** and type any offset (600, 5000, 1600 kHz…). Each channel keeps its own. On VFO the offset follows the band plan automatically (2 m ±600 kHz, 70 cm +5 MHz). |
+| 🤫 **Squelch like the stock radio** | The radio chip decides from the signal *and* the noise, with the factory's own thresholds for each band. Level 1–3 stays quiet everywhere and the meter does not dance on noise. The older strength-only squelch is one setting away. |
+| 📡 **Nearest repeaters** | REPEAT lists the five repeaters closest to you by GPS, with offset, tone, distance and direction. OK tunes it in with offset and tone set. Load any repeater list that has coordinates from the flasher page. |
+| 🔁 **Repeaters, done right** | Hold **#** and type any offset (600, 5000, 1600 kHz…). Each channel keeps its own. On VFO the offset follows the band plan automatically (2 m ±600 kHz, 70 cm +5 MHz). **Hold Back** for reverse. |
 | 🎵 **Auto tone** | While you hear a repeater, WaveX reads the CTCSS tone it sends and uses it when you transmit. Shown as `A100.0` on screen. |
 | 📻 **FM watch** | Listen to FM radio; when someone talks on your other side (A/B), the music pauses, you hear them, and the music comes back when they stop. |
-| 💬 **TEXT** | Short messages radio-to-radio using the radio chip's built-in data modem, with delivery ticks, chat bubbles, T9-style word prediction and a chime. |
+| 💬 **TEXT** | Short messages radio-to-radio using the radio chip's built-in data modem, with delivery ticks, chat bubbles and a chime. |
 | 🛰 **Satellites** | The web page works out a week of passes for your location; the radio counts down, points you, and follows Doppler. |
 | 📍 **GPS, APRS, waypoints** | Position, speed, compass, US time zones with daylight saving, six saved waypoints with distance and direction, and an APRS position beacon on 144.390. |
 | 📈 **Spectrum scope, signal hunter, range scanner** | See activity across a band, hunt a transmitter by signal strength, sweep a band and list what was found. |
 | 🔵 **Bluetooth + PC app** | Live S-meter, frequency and status on your PC, remote keypad, channel list, send and receive texts, and **firmware updates over Bluetooth**. Runs in Chrome; nothing to install. |
+| 🔋 **Everyday extras** | Battery saver, scan groups (Ham, GMRS, Air…) with one-key skip, key lock, three power levels, NOAA weather alert (experimental). |
 | 🎮 **Games** | Pac-Man, Tetris, Snake and Flappy. On a radio. |
 
 Full list: **[docs/FEATURES.md](docs/FEATURES.md)**
 
 <div align="center">
-<img src="screenshots/auto-tone.png" width="200"> <img src="screenshots/fm-watch.png" width="200"> <img src="screenshots/smeter.png" width="200">
+<img src="screenshots/repeaters.png" width="200"> <img src="screenshots/fm-watch.png" width="200"> <img src="screenshots/smeter.png" width="200">
 </div>
 
 ## Flash it in 2 minutes
@@ -56,14 +61,14 @@ You need: a UV-32, its USB programming cable (Kenwood-style two-pin, CH340), and
 
 1. Close CHIRP if it's open, plug in the cable and turn the radio on.
 2. Open **[the flasher](https://uv32-wavex.github.io/wavex-uv32/)** (or download `index.html` and open it from disk).
-3. Click **Start** and pick the port named **USB-SERIAL CH340**. The page puts the radio in update mode by itself; no buttons to hold. It takes about 15 seconds.
+3. Tick the box under the warning (there is no way back to the original firmware), click **Start** and pick the port named **USB-SERIAL CH340**. The page puts the radio in update mode by itself; no buttons to hold. It takes about 15 seconds.
 4. When the radio shows a frequency, click **Done** and unplug the cable (the speaker stays silent while the cable is in).
 
-Optional on the same page: load your own channel list from a **CHIRP CSV export**, and load satellite passes for your location.
+Optional on the same page: load your own channel list from a **CHIRP CSV export**, a repeater list for the REPEAT app, and satellite passes for your location.
 
-**Already on WaveX 6.3 or newer?** Update without the cable: open the [Link app](https://uv32-wavex.github.io/wavex-uv32/link.html), connect over Bluetooth, go to **Update** and pick the new `index.html` or `.bin`.
+**Already on WaveX 6.3 or newer?** Update without the cable: open the [Link app](https://uv32-wavex.github.io/wavex-uv32/link.html), connect over Bluetooth, go to **Update** and pick the new `index.html` or `.bin`. Coming from 6.8, your squelch level is set to 2 once, because the new squelch uses the stock radio's scale (Settings → Sq switches back to the old one).
 
-**Going back:** the loader is never touched, so flashing again (WaveX or the factory firmware) always works over the cable.
+**No way back to stock:** there is no factory firmware file for the UV-32 to load, so the radio stays on WaveX. The loader is never touched, so loading WaveX again always works over the cable.
 
 ## Keys at a glance
 
@@ -71,9 +76,10 @@ Optional on the same page: load your own channel list from a **CHIRP CSV export*
 |---|---|
 | 0–9 | type a frequency (VFO) or channel number |
 | ▲ / ▼ | next / previous channel or step |
-| **\*** | switch side A ⇄ B (also leaves FM radio) |
-| **#** short | scan on/off · **hold #** type the repeater offset |
+| **\*** | switch side A ⇄ B (also leaves FM radio) · **hold \*** lock the keys |
+| **#** short | scan on/off · **hold #** type the repeater offset · while scanning, **Back** skips that channel from now on |
 | P1 / P2 | squelch down / up |
+| **hold Back** | reverse: listen on the repeater's input |
 | OK | apps |
 | Top side button | FM broadcast on/off |
 | Lower side button | channels ⇄ VFO |
@@ -87,7 +93,7 @@ python3 gen_chans.py                 # only if you edited channels.csv
 sh build.sh                          # -> wavex-uv32.bin
 ```
 
-The build is reproducible: `src/` builds byte-for-byte into `firmware/wavex-uv32-6.8.bin`. GitHub Actions builds every push.
+The build is reproducible: `src/` builds byte-for-byte into `firmware/wavex-uv32-7.3.bin`. GitHub Actions builds every push.
 
 How it fits: plain C, no libraries, no hardware divide (Cortex-M0), `clang -Oz`, linked at `0x08001000` behind the factory loader. Every radio-chip register sequence was worked out by reading what the factory program writes; see **[docs/HARDWARE.md](docs/HARDWARE.md)**.
 
@@ -95,21 +101,21 @@ How it fits: plain C, no libraries, no hardware divide (Cortex-M0), `clang -Oz`,
 
 | | |
 |---|---|
-| ✅ Confirmed on a real radio | Receive, screen, keys, squelch, scan, transmit (low power), FM broadcast, GPS, TEXT between radios, speech, Bluetooth link (9600 baud) and the PC app |
-| 🧪 Tested in an emulator only (feedback welcome) | Update over Bluetooth, FM watch, typed/auto offsets, auto tone, NFM, the 6.8 memory layout |
+| ✅ Confirmed on a real radio | Receive, screen, keys, both squelch types and the meter, scan, transmit, FM broadcast, GPS, TEXT between radios, speech, Bluetooth link (9600 baud) and the PC app, update over Bluetooth, the REPEAT list with a GPS fix |
+| 🧪 Tested in an emulator only (feedback welcome) | The new Low / Mid / High power values (not measured), battery saver, scan groups and skip, key lock, reverse, weather alert, air-band AM, tuning in a repeater from REPEAT, FM watch, typed/auto offsets, auto tone, NFM |
 
 If you try something from the second row, please [open an issue](../../issues/new/choose) with what happened.
 
 ## Legal and safety
 
-- **Transmit is locked in the firmware** to: 144–148 MHz, 420–450 MHz (US amateur), GMRS channels 1–7 and 15–22 and the eight GMRS repeater inputs. Low power only, 3 minutes per press. Everything else is receive-only. The limits are checked on the frequency you actually transmit on (after the offset).
+- **Transmit is locked in the firmware** to: 144–148 MHz, 420–450 MHz (US amateur), GMRS channels 1–7 and 15–22 and the eight GMRS repeater inputs, 3 minutes per press. Everything else is receive-only. The limits are checked on the frequency you actually transmit on (after the offset). Power is Low, Mid or High (Settings → TX power); GMRS channels 1–7 always use Low. The power values are the factory's defaults; real output differs from radio to radio and has not been measured.
 - You need an **amateur licence** for the ham bands and a **GMRS licence** for GMRS (US). Check your own country's rules.
 - Changing the firmware of a radio may affect its equipment certification for some services. That's your call; know your rules.
 - No warranty. Not affiliated with or endorsed by Baofeng.
 
 ## Contributing
 
-Issues and pull requests are welcome, especially reports from real radios. Good first ideas: key lock, battery saver, a better squelch using the chip's noise reading, an AM gain fix for the air band.
+Issues and pull requests are welcome, especially reports from real radios. Good first ideas: reading each radio's own calibration from its memory chip, DCS decode, a heard log, narrow-FM transmit for narrow repeaters.
 
 ## License
 
