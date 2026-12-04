@@ -1,5 +1,20 @@
 # Changelog
 
+## 8.1
+- **Wide RX** (Settings → Wide RX): the VFO receives 14–660 MHz and 894–1850 MHz (the cell phone bands are skipped). Receive only, and weak far from the radio's own bands. Type `050000` for 50 MHz; above 1 GHz tune with Up/Down.
+- **USB (single sideband) receive**: Settings → Receive → USB. Up/Down tune in 100 Hz steps.
+- **Auto AM on the military air band** (225–400 MHz) as well as the civil air band.
+- **1.25 m transmit (222–225 MHz), experimental.** Check your radio's 2nd harmonic (444–450 MHz) with an SDR before using it on air.
+- **VOR ident**: tuned to 108–118 MHz, the station's Morse identifier is decoded and shown.
+- **Audio**: the FM receive filters are set the stock way at start-up (less hiss and treble), and **Settings → Audio** (Normal / Low / High) sets the receive level so the volume knob has more room. High is the old level.
+- **APRS frequency by region**: in the APRS app, `*` picks 144.390 (N America), 144.800 (Europe), 145.175 (Australia), 144.575 (New Zealand), 144.640 (Japan/China) or 145.570 (Brazil).
+- **SCOPE waterfall** under the spectrum bars.
+- **Antenna compare** in the S-meter app: OK saves antenna A, then the difference in dB is shown.
+- **DMR tag**: "DMR" shows instead of FM when a signal comes in 30 ms bursts (experimental; DMR voice cannot be decoded).
+- **TOOLS app**: Heard log (every signal that held the squelch a second or more, kept in the memory chip), Morse practice, Antenna test, Registers (read only).
+- **RANGE app**: new bands 1.25 m and MilAir.
+- Tested in an emulator only. Feedback welcome.
+
 ## 8.0
 Includes 7.5, which was not released on its own.
 - **CTCSS and DCS pages.** Settings → CTCSS and Settings → DCS replace Tone and Tone sq. Each page has **Receive** (the squelch opens only for that tone or code), **Transmit** (sent with the talk button), **Ch squelch** (channels listen for their own code) and **Auto detect** (auto tone / auto DCS on or off). Receive and transmit can differ. **#** turns a row off in one press; digits type a value (885 = 88.5 Hz, 023 = D023).

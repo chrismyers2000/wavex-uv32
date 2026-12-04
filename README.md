@@ -9,7 +9,7 @@
 Flash it from your browser. No software to install. The factory loader is never touched.
 
 [![Build](../../actions/workflows/build.yml/badge.svg)](../../actions/workflows/build.yml)
-![Version](https://img.shields.io/badge/firmware-8.0-2EB7FF)
+![Version](https://img.shields.io/badge/firmware-8.1-2EB7FF)
 ![Size](https://img.shields.io/badge/size-113%20of%20120%20KB-orange)
 ![MCU](https://img.shields.io/badge/MCU-Cortex--M0%20FT32F072-blue)
 ![License](https://img.shields.io/badge/license-GPL--3.0-green)
@@ -45,7 +45,7 @@ The UV-32 has a big colour screen, GPS, Bluetooth, an FM broadcast chip and a ca
 | 📻 **FM watch** | Listen to FM radio; when someone talks on your other side (A/B), the music pauses, you hear them, and the music comes back when they stop. |
 | 💬 **TEXT** | Short messages radio-to-radio using the radio chip's built-in data modem, with delivery ticks, chat bubbles and a chime. |
 | 🛰 **Satellites** | The web page works out a week of passes for your location; the radio counts down, points you, and follows Doppler. |
-| 📍 **GPS, APRS, waypoints** | Position, speed, compass, US time zones with daylight saving, six saved waypoints with distance and direction, and an APRS position beacon on 144.390. |
+| 📍 **GPS, APRS, waypoints** | Position, speed, compass, US time zones with daylight saving, six saved waypoints with distance and direction, and an APRS position beacon (144.390 or your region's frequency). |
 | 📈 **Spectrum scope, signal hunter, range scanner** | See activity across a band, hunt a transmitter by signal strength, sweep a band and list what was found. |
 | 🔵 **Bluetooth + PC app** | Live S-meter, frequency and status on your PC, remote keypad, channel list, send and receive texts, and **firmware updates over Bluetooth**. Runs in Chrome; nothing to install. |
 | 📟 **CTCSS, DCS and MDC1200** | Separate receive and transmit tones or DCS codes, auto detect, MDC1200 caller ID and roger, DTMF decoding, squelch tail elimination. |
@@ -96,7 +96,7 @@ python3 gen_chans.py                 # only if you edited channels.csv
 sh build.sh                          # -> wavex-uv32.bin
 ```
 
-The build is reproducible: `src/` builds byte-for-byte into `firmware/wavex-uv32-8.0.bin`. GitHub Actions builds every push.
+The build is reproducible: `src/` builds byte-for-byte into `firmware/wavex-uv32-8.1.bin`. GitHub Actions builds every push.
 
 How it fits: plain C, no libraries, no hardware divide (Cortex-M0), `clang -Oz`, linked at `0x08001000` behind the factory loader. Every radio-chip register sequence was worked out by reading what the factory program writes; see **[docs/HARDWARE.md](docs/HARDWARE.md)**.
 
@@ -105,20 +105,21 @@ How it fits: plain C, no libraries, no hardware divide (Cortex-M0), `clang -Oz`,
 | | |
 |---|---|
 | ✅ Confirmed on a real radio | Receive, screen, keys, both squelch types and the meter, scan, transmit, FM broadcast, GPS, TEXT between radios, speech, Bluetooth link (9600 baud) and the PC app, update over Bluetooth, the REPEAT list with a GPS fix, DCS receive and the MDC1200 roger (7.4), CTCSS/DCS pages, busy lock, tail, VOX, CLOCK, COUNTER, talk timer, 1750 Hz (8.0) |
-| 🧪 Tested in an emulator only (feedback welcome) | The new Low / Mid / High power values (not measured), battery saver, scan groups and skip, key lock, reverse, weather alert, air-band AM, tuning in a repeater from REPEAT, FM watch, typed/auto offsets, auto tone, NFM, MDC1200 caller ID, DTMF decoding, auto DCS |
+| 🧪 Tested in an emulator only (feedback welcome) | The new Low / Mid / High power values (not measured), battery saver, scan groups and skip, key lock, reverse, weather alert, air-band AM, tuning in a repeater from REPEAT, FM watch, typed/auto offsets, auto tone, NFM, MDC1200 caller ID, DTMF decoding, auto DCS; everything new in 8.1 (Wide RX, USB, 1.25 m transmit, VOR ident, audio level, APRS region, waterfall, antenna compare, DMR tag, TOOLS) |
 
 If you try something from the second row, please [open an issue](../../issues/new/choose) with what happened.
 
 ## Legal and safety
 
-- **Transmit is locked in the firmware** to: 144–148 MHz, 420–450 MHz (US amateur), GMRS channels 1–7 and 15–22 and the eight GMRS repeater inputs, 3 minutes per press. Everything else is receive-only. The limits are checked on the frequency you actually transmit on (after the offset). Power is Low, Mid or High (Settings → TX power); GMRS channels 1–7 always use Low. The power values are the factory's defaults; real output differs from radio to radio and has not been measured.
+- **Transmit is locked in the firmware** to: 144–148 MHz, 222–225 MHz (experimental), 420–450 MHz (US amateur), GMRS channels 1–7 and 15–22 and the eight GMRS repeater inputs, 3 minutes per press. Everything else is receive-only. The limits are checked on the frequency you actually transmit on (after the offset). Power is Low, Mid or High (Settings → TX power); GMRS channels 1–7 always use Low. The power values are the factory's defaults; real output differs from radio to radio and has not been measured.
+- **Why no MURS (or other services)?** The UV-32's FCC grant ([2AJGM-NA32UV](https://fccid.io/2AJGM-NA32UV)) covers Part 15 only (receive and Bluetooth); it is sold as an amateur radio, and Baofeng's own manual says using it on FRS/GMRS/MURS is not legal. MURS requires radios certified for MURS, so WaveX keeps MURS receive-only. The stock firmware not blocking it does not make it legal. If you need MURS, use a MURS-certified radio.
 - You need an **amateur licence** for the ham bands and a **GMRS licence** for GMRS (US). Check your own country's rules.
 - Changing the firmware of a radio may affect its equipment certification for some services. That's your call; know your rules.
 - No warranty. Not affiliated with or endorsed by Baofeng.
 
 ## Contributing
 
-Issues and pull requests are welcome, especially reports from real radios. Good first ideas: reading each radio's own calibration from its memory chip, DCS decode, a heard log, narrow-FM transmit for narrow repeaters.
+Issues and pull requests are welcome, especially reports from real radios. Good first ideas: reading each radio's own calibration from its memory chip, narrow-FM transmit for narrow repeaters.
 
 ## License
 
