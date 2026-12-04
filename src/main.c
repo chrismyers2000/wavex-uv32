@@ -1,4 +1,4 @@
-/* uv32-fw: custom firmware 7.3 for the Baofeng UV-32. Loaded through the radio's update loader
+/* uv32-fw: custom firmware 7.4 for the Baofeng UV-32. Loaded through the radio's update loader
  * at 0x08001000; the loader is not touched. Transmit exists from 0.2: only while the talk button
  * is held, only inside 144-148 MHz, 420-450 MHz and on GMRS channels and repeater inputs, at a fixed low power setting, 3 minutes at most.
  *
@@ -764,6 +764,18 @@ static int32_t ch_shift(uint32_t i)
 /* Channels a scan leaves out, marked on the radio (Back during a scan): one bit a channel in the same page,
    half-words 208-220, 0 = leave out, so a fresh page leaves none out. Settings > Skips clears them. */
 #define SK_WORD 208u
+/* Roger (7.4): what goes out when the talk button is let go. 0 off, 1 a two-tone beep, 2 an MDC1200 burst
+   (Motorola's data signal) carrying the radio's ID. The ID is kept in the same page, half-word 224
+   (0xFFFF = never set: 1234). Typed in Settings > MDC ID; written to flash when Settings closes. */
+#define MDC_WORD 224u
+static uint32_t roger, mdc_new, mdc_dirty, mdc_sent;
+static uint32_t mdc_id(void)
+{
+    volatile const uint16_t *pg = (volatile const uint16_t *)OF_PAGE;
+    if (mdc_dirty)
+        return mdc_new;
+    return pg[511] == OF_MAGIC && pg[MDC_WORD] != 0xFFFFu ? pg[MDC_WORD] : 0x1234u;
+}
 static uint32_t sk_get(uint32_t i)
 {
     volatile const uint16_t *pg = (volatile const uint16_t *)OF_PAGE;
@@ -894,11 +906,46 @@ static uint32_t is_am(void)
     return rxm == 3u || (rxm == 0u && freq >= 10800000u && freq < 13700000u);   /* Auto: AM in the air band */
 }
 
-/* The CTCSS tone in use: the channel's own in channel mode, the chosen one in VFO. 0 = none. */
+/* The CTCSS tone in use: the channel's own in channel mode, the chosen one in VFO. 0 = none.
+   The VFO's choice (vtone): 1-50 a CTCSS tone, 51-154 a DCS code from the table below (7.4). */
 static uint32_t cur_tone(void)
 {
     uint32_t t = mode == M_CH ? chans[ch].tone : mode == M_VFO ? (rp_f && rp_f == freq && rp_tone ? rp_tone : vtone) : 0;
     return t <= 50u ? t : 0;
+}
+#define NDCS 104u
+static const uint16_t dcs_codes[NDCS] = {          /* the 104 standard DCS codes, written in octal */
+    0023, 0025, 0026, 0031, 0032, 0036, 0043, 0047, 0051, 0053, 0054, 0065, 0071, 0072, 0073, 0074,
+    0114, 0115, 0116, 0122, 0125, 0131, 0132, 0134, 0143, 0145, 0152, 0155, 0156, 0162, 0165, 0172,
+    0174, 0205, 0212, 0223, 0225, 0226, 0243, 0244, 0245, 0246, 0251, 0252, 0255, 0261, 0263, 0265,
+    0266, 0271, 0274, 0306, 0311, 0315, 0325, 0331, 0332, 0343, 0346, 0351, 0356, 0364, 0365, 0371,
+    0411, 0412, 0413, 0423, 0431, 0432, 0445, 0446, 0452, 0454, 0455, 0462, 0464, 0465, 0466, 0503,
+    0506, 0516, 0523, 0526, 0532, 0546, 0565, 0606, 0612, 0624, 0627, 0631, 0632, 0654, 0662, 0664,
+    0703, 0712, 0723, 0731, 0732, 0734, 0743, 0754
+};
+/* The DCS code in use (its octal digits as a number, e.g. 023 = 0x13): the channel's own, or the VFO's.
+   0 = none. A repeater of the REPEAT list with a CTCSS tone overrides the VFO's choice, as for tones. */
+static uint32_t cur_dcs(void)
+{
+    if (mode == M_CH)
+        return chans[ch].dcs;
+    if (mode == M_VFO && vtone > 50u && vtone <= 50u + NDCS && !(rp_f && rp_f == freq && rp_tone))
+        return dcs_codes[vtone - 51u];
+    return 0;
+}
+/* The chip's sub-audible code registers for a DCS code, as the factory routine 0x08002358 writes them for
+   transmit and for receive alike: 0x51 = CDCSS on (0xA000) with the factory's level, 0x07 = the 134.4 bit/s
+   rate, then the 23-bit Golay word in two halves into 0x08 (bit 15 picks the half). */
+static void dcs_regs(uint32_t code)
+{
+    uint32_t data = 0x800u | code, g = data << 11;
+    for (int32_t i = 11; i >= 0; i--)
+        if (g & (1u << (i + 11)))
+            g ^= 0xC75u << i;
+    rf_write(0x51, 0xA0B3);
+    rf_write(0x07, 0x0AD7);
+    rf_write(0x08, data);
+    rf_write(0x08, 0x8000u | (g & 0x7FFu));
 }
 
 /* Auto tone: while a signal is heard, the chip's measure of its sub-tone (register 0x68: bit 15 clear =
@@ -908,7 +955,7 @@ static uint32_t at_tone, at_f, at_last, at_hits, at_tick;
 static uint32_t tx_tone(void)
 {
     uint32_t t = cur_tone();
-    if (!t && at_tone && at_f == freq && mode != M_FM && !(mode == M_CH && chans[ch].dcs))
+    if (!t && at_tone && at_f == freq && mode != M_FM && !cur_dcs())
         t = at_tone;
     return t;
 }
@@ -1000,7 +1047,11 @@ static void rf_tune(void)
     rf_write(0x39, f >> 16);
     rf_write(0x43, rxm == 2u ? 0x4048u : 0x3028u);  /* narrow receive filter for NFM (the factory's two values) */
     sq_set(f);
-    if (tsq && cur_tone()) {                      /* tone squelch: the chip is told which tone to look for */
+    if (tsq && cur_dcs()) {                       /* DCS squelch (7.4): the chip is told which code to look for;
+                                                     found = 0x0C bit 10, as the factory's check 0x0800F188 reads it */
+        dcs_regs(cur_dcs());
+        rf_write(0x52, 0x0049);
+    } else if (tsq && cur_tone()) {               /* tone squelch: the chip is told which tone to look for */
         const uint16_t *t = tone_regs[cur_tone() - 1u];
         rf_write(0x51, t[1]);
         rf_write(0x07, t[2]);
@@ -1088,18 +1139,9 @@ static void tx_start(void)
     rf_write(0x51, 0x0000);
     if (tx_plain_)
         ;
-    else if (mode == M_CH && chans[ch].dcs) {     /* DCS: the standard 23-bit code word; register layout as the
-                                                     factory routine writes it (0x51, 0x07 = 134.4 Hz rate, two
-                                                     halves into 0x08). Experimental. */
-        uint32_t data = 0x800u | chans[ch].dcs, g = data << 11;
-        for (int32_t i = 11; i >= 0; i--)
-            if (g & (1u << (i + 11)))
-                g ^= 0xC75u << i;
-        rf_write(0x51, 0xA0B3);
-        rf_write(0x07, 0x0AD7);
-        rf_write(0x08, data);
-        rf_write(0x08, 0x8000u | (g & 0x7FFu));
-    } else if (tx_tone()) {                       /* sub-tone, as the factory routine 0x08002358 sets it */
+    else if (cur_dcs())                           /* DCS: the standard 23-bit code word (channel or VFO) */
+        dcs_regs(cur_dcs());
+    else if (tx_tone()) {                       /* sub-tone, as the factory routine 0x08002358 sets it */
         const uint16_t *t = tone_regs[tx_tone() - 1u];
         rf_write(0x51, t[1]);
         rf_write(0x07, t[2]);
@@ -1113,6 +1155,126 @@ static void tx_start(void)
     R32(GPIOC + BSRR) = (f < 30000000u ? TX_B : TX_A) | TXLED;      /* factory: PC2 for VHF, PC1 for UHF */
     txing = 1;
     tx_scans = 0;
+}
+
+/* MDC1200 packet: preamble, the 40-bit sync 07 09 2A 44 6F, then op, arg, ID (high byte first), CRC-16
+   (reflected 0x8408, start 0, inverted; low byte first), a status byte, 7 bytes of rate-1/2 K=7 code
+   (taps 0, 2, 5, 6), the 14 bytes interleaved (16-bit stride), and every bit sent as "same / changed"
+   against the one before. Built as the open MDC1200 encoders do it; checked against their test vectors
+   (01 80 1234 -> CRC 2E3E, code 6580A862DD8808). 22 bytes. */
+static uint32_t mdc_build(uint8_t *p, uint32_t op, uint32_t arg, uint32_t id)
+{
+    static const uint8_t head[8] = { 0x00, 0x00, 0x00, 0x07, 0x09, 0x2A, 0x44, 0x6F };
+    uint8_t d[14], lb[112];
+    uint32_t c = 0, sr = 0, k = 0, prev = 0;
+    d[0] = (uint8_t)op;
+    d[1] = (uint8_t)arg;
+    d[2] = (uint8_t)(id >> 8);
+    d[3] = (uint8_t)id;
+    for (uint32_t i = 0; i < 4u; i++) {
+        c ^= d[i];
+        for (uint32_t j = 0; j < 8u; j++)
+            c = (c & 1u) ? (c >> 1) ^ 0x8408u : c >> 1;
+    }
+    c ^= 0xFFFFu;
+    d[4] = (uint8_t)c;
+    d[5] = (uint8_t)(c >> 8);
+    d[6] = 0;
+    for (uint32_t i = 0; i < 7u; i++) {
+        uint32_t o = 0;
+        for (uint32_t j = 0; j < 8u; j++) {
+            sr = ((sr << 1) | ((d[i] >> j) & 1u)) & 0x7Fu;
+            o |= (((sr >> 6) ^ (sr >> 5) ^ (sr >> 2) ^ sr) & 1u) << j;
+        }
+        d[i + 7u] = (uint8_t)o;
+    }
+    for (uint32_t i = 0; i < 14u; i++)
+        for (uint32_t j = 0; j < 8u; j++) {
+            lb[k] = (uint8_t)((d[i] >> j) & 1u);
+            k += 16u;
+            if (k >= 112u)
+                k -= 111u;
+        }
+    for (uint32_t i = 0; i < 8u; i++)
+        p[i] = head[i];
+    for (uint32_t i = 0; i < 14u; i++) {
+        uint32_t o = 0;
+        for (uint32_t j = 0; j < 8u; j++)
+            o |= (uint32_t)lb[i * 8u + j] << (7u - j);
+        p[8u + i] = (uint8_t)o;
+    }
+    for (uint32_t i = 0; i < 22u; i++) {
+        uint32_t o = 0;
+        for (int32_t j = 7; j >= 0; j--) {
+            uint32_t b = (p[i] >> j) & 1u;
+            if (b != prev)
+                o |= 1u << j;
+            prev = b;
+        }
+        p[i] = (uint8_t)(o ^ 0xFFu);
+    }
+    return 22;
+}
+
+/* The roger, while still transmitting: the microphone is switched off first.
+   Beep: 1540 Hz then 1310 Hz, 80 ms each, from the chip's tone generator (the sub-tone stays on).
+   MDC1200: the chip's data modem in its 1200/1800 Hz mode (0x58 = 0x3C03), 4 preamble bytes and an empty
+   sync of its own, the packet low byte first into the FIFO (as the TEXT app sends), "PTT ID" 01 80 with
+   the radio's ID, about 200 ms; no sub-tone under it (as the open UV-K5 firmware sends it). */
+static void roger_out(void)
+{
+    uint32_t r50 = rf_read(0x50);
+    rf_write(0x50, 0xBB20);                        /* transmit audio muted while switching */
+    rf_write(0x30, 0xC3FA);                        /* microphone off; tones / modem feed the transmitter */
+    if (roger == 1u) {
+        rf_write(0x70, 0xC200);                    /* tone 1 on, gain 66 (as the APRS sender) */
+        rf_write(0x71, 15900);                     /* 1540 Hz (Hz x 10.3244) */
+        rf_write(0x50, 0x3B20);
+        delay_ms(80);
+        rf_write(0x71, 13525);                     /* 1310 Hz */
+        delay_ms(80);
+        rf_write(0x50, 0xBB20);
+        rf_write(0x70, 0x0000);
+    } else if (roger == 2u) {
+        uint8_t pk[22];
+        uint32_t n = mdc_build(pk, 0x01, 0x80, mdc_id()), done = 0;
+        uint32_t r40 = rf_read(0x40), r2b = rf_read(0x2B), r51 = rf_read(0x51);
+        rf_write(0x51, 0x0000);
+        rf_write(0x40, (r40 & 0xF000u) | 1050u);   /* the modem's deviation */
+        rf_write(0x2B, 0x0005);                    /* transmit high-pass and pre-emphasis off for the tones */
+        rf_write(0x58, 0x3C03);
+        rf_write(0x72, 12389);                     /* 1200 bit/s */
+        rf_write(0x70, 0x00E0);
+        rf_write(0x5D, (n - 1u) << 8);
+        rf_write(0x5A, 0x0000);
+        rf_write(0x5B, 0x0000);
+        rf_write(0x5C, 0x5625);                    /* the modem's own CRC off */
+        rf_write(0x59, 0xC038);                    /* FIFOs cleared; 4 preamble bytes, 4-byte sync */
+        rf_write(0x59, 0x0038);
+        for (uint32_t i = 0; i < n; i += 2u)
+            rf_write(0x5F, ((uint32_t)pk[i + 1u] << 8) | pk[i]);
+        rf_write(0x02, 0);
+        rf_write(0x3F, 0x8000);                    /* tell when the packet has gone */
+        rf_write(0x50, 0x3B20);
+        rf_write(0x59, 0x0838);                    /* send */
+        for (uint32_t i = 0; !done && i < 80u; i++) {
+            delay_ms(4);
+            if (rf_read(0x0C) & 1u) {
+                rf_write(0x02, 0);
+                done = (rf_read(0x02) >> 15) & 1u;
+            }
+        }
+        delay_ms(10);
+        rf_write(0x59, 0x0038);
+        rf_write(0x3F, 0x0000);
+        rf_write(0x70, 0x0000);
+        rf_write(0x58, 0x0000);
+        rf_write(0x40, r40);
+        rf_write(0x2B, r2b);
+        rf_write(0x51, r51);
+        mdc_sent += done;
+    }
+    rf_write(0x50, r50);
 }
 
 static void tx_stop(void)
@@ -1526,9 +1688,14 @@ static void draw_info(void)
                 ln_num(9, hz, 3, ' ');
                 ln[12] = '.';
                 ln[13] = (char)('0' + r);
+            } else if (cur_dcs()) {
+                ln[8] = 'D';
+                ln[9] = (char)('0' + ((cur_dcs() >> 6) & 7u));
+                ln[10] = (char)('0' + ((cur_dcs() >> 3) & 7u));
+                ln[11] = (char)('0' + (cur_dcs() & 7u));
             }
         }
-        if (tsq && cur_tone())
+        if (tsq && (cur_tone() || cur_dcs()))
             ln_str(15, "TSQ");
     }
     {
@@ -1747,7 +1914,7 @@ static void set_pack(uint16_t *w)
     uint32_t sum = 0, m = mode == M_FM ? before_fm : mode;
     w[0] = SET_MAGIC;
     w[1] = (uint16_t)(sql | (step_i << 4) | (theme << 8) | (ab << 12));
-    w[2] = (uint16_t)(m | (other.mode << 4) | (dual << 9) | (big_text << 12) | (gps_keep << 13) | (txp << 14));
+    w[2] = (uint16_t)(m | (other.mode << 4) | (dual << 9) | (roger << 10) | (big_text << 12) | (gps_keep << 13) | (txp << 14));
     w[3] = (uint16_t)ch;
     w[4] = (uint16_t)other.ch;
     w[5] = (uint16_t)fm;
@@ -1809,6 +1976,9 @@ static void set_load(void)
     if (((w[1] >> 8) & 15u) < sizeof themes / sizeof themes[0]) theme = (w[1] >> 8) & 15u;
     ab = (w[1] >> 12) & 1u;
     dual = (w[2] >> 9) & 1u;
+    roger = (w[2] >> 10) & 3u;                     /* 7.4; earlier records have 0 here: off */
+    if (roger > 2u)
+        roger = 0;
     big_text = (w[2] >> 12) & 1u;
     gps_keep = (w[2] >> 13) & 1u;
     if ((w[2] >> 14) <= 2u) txp = w[2] >> 14;
@@ -1830,7 +2000,7 @@ static void set_load(void)
     if ((w[11] >> 12) <= 5u) ap_iv = w[11] >> 12;
     if (w[13] != 0xFFFFu || w[14] != 0xFFFFu) ap_call = w[13] | (uint32_t)w[14] << 16;
     if (ap_call >= 2565726409u) ap_call = 0;
-    if ((w[12] & 0xFFu) <= 50u && (w[12] >> 13) == 0) {
+    if ((w[12] & 0xFFu) <= 50u + NDCS && (w[12] >> 13) == 0) {
         no_speak = (w[12] >> 11) & 1u;
         bt_on = (w[12] >> 12) & 1u;
         vtone = w[12] & 0xFFu;
@@ -2325,7 +2495,7 @@ static void tool_key(uint32_t k, uint32_t back, uint32_t ok, uint32_t up, uint32
 }
 
 /* ---- menu ------------------------------------------------------------------------------------ */
-enum { MI_BT, MI_MODE, MI_OFFS, MI_SQL, MI_STEP, MI_DEMOD, MI_FMW, MI_MON, MI_SIZE, MI_COLOR, MI_BATT, MI_GPS, MI_TZ, MI_SAVER, MI_CLOSE, MI_TONE, MI_TSQ, MI_BL, MI_SPEAK, MI_SCAN, MI_SKIPS, MI_WX, MI_SQT, MI_COUNT, MI_BACKUP, MI_VOICE };
+enum { MI_BT, MI_MODE, MI_OFFS, MI_SQL, MI_STEP, MI_DEMOD, MI_FMW, MI_MON, MI_SIZE, MI_COLOR, MI_BATT, MI_GPS, MI_TZ, MI_SAVER, MI_CLOSE, MI_TONE, MI_TSQ, MI_BL, MI_SPEAK, MI_SCAN, MI_SKIPS, MI_WX, MI_SQT, MI_ROGER, MI_MDC, MI_COUNT, MI_BACKUP, MI_VOICE };
 #define MENU_ROWS 5u
 #define MENU_Y 56u
 #define MENU_H 48u
@@ -2353,10 +2523,10 @@ static void row_val(uint32_t left, uint32_t right, uint32_t y, const char *v, ui
 
 static void menu_row(uint32_t i)
 {
-    static const char *const label[MI_COUNT] = { "Bluetooth", "Mode", "Offset", "Squelch", "Step", "Receive", "FM watch", "Monitor", "Size", "Colour", "TX power", "GPS", "Zone", "Saver", "Prio", "CTCSS", "Tone sq", "Light", "Speak", "Scan", "Skips", "WX alert", "Sq" };
+    static const char *const label[MI_COUNT] = { "Bluetooth", "Mode", "Offset", "Squelch", "Step", "Receive", "FM watch", "Monitor", "Size", "Colour", "TX power", "GPS", "Zone", "Saver", "Prio", "Tone", "Tone sq", "Light", "Speak", "Scan", "Skips", "WX alert", "Sq", "Roger", "MDC ID" };
     static const char *const color[] = { "Cyan", "Green", "Yellow", "White", "Blue" };
-    static const uint16_t ico[MI_COUNT] = { C_BLUE, C_BLUE, C_ORNG, C_BLUE, C_GREEN, C_RED, C_BLUE, C_DIM, C_PURP, C_ORNG, C_ORNG, C_BLUE, C_GREEN, C_GREEN, C_RED, C_PURP, C_PURP, C_PURP, C_GREEN, C_GREEN, C_DIM, C_RED, C_BLUE };
-    static const uint8_t glyph[MI_COUNT] = { 0, 0, 5, 1, 5, 6, 6, 3, 12, 16, 0, 7, 2, 17, 11, 10, 10, 17, 13, 5, 11, 6, 1 };
+    static const uint16_t ico[MI_COUNT] = { C_BLUE, C_BLUE, C_ORNG, C_BLUE, C_GREEN, C_RED, C_BLUE, C_DIM, C_PURP, C_ORNG, C_ORNG, C_BLUE, C_GREEN, C_GREEN, C_RED, C_PURP, C_PURP, C_PURP, C_GREEN, C_GREEN, C_DIM, C_RED, C_BLUE, C_GREEN, C_ORNG };
+    static const uint8_t glyph[MI_COUNT] = { 0, 0, 5, 1, 5, 6, 6, 3, 12, 16, 0, 7, 2, 17, 11, 10, 10, 17, 13, 5, 11, 6, 1, 13, 0 };
     uint32_t sel = i == menu_i, bg = sel ? C_SELR : C_TILE, n = 0;
     const char *v = "";
     char num[8] = { 0, 0, 0, 0, 0, 0, 0, 0 };
@@ -2414,6 +2584,17 @@ static void menu_row(uint32_t i)
     }
     case MI_WX:    v = wx_on ? "On" : "Off"; break;
     case MI_SQT:   v = sq_fac ? "Factory" : "Classic"; break;
+    case MI_ROGER: v = roger == 2u ? "MDC" : roger ? "Beep" : "Off"; break;
+    case MI_MDC: {                                 /* four hex digits; digits on this row type it */
+        uint32_t id = mdc_id();
+        for (n = 0; n < 4u; n++) {
+            uint32_t d = (id >> (12u - 4u * n)) & 15u;
+            num[n] = (char)(d < 10u ? '0' + d : 'A' + d - 10u);
+        }
+        n = 0;
+        v = num;
+        break;
+    }
     case MI_CLOSE:
         if (prio && prio <= NCHAN) {   /* first 7 letters */
             for (n = 0; n < 7u && chans[prio - 1u].name[n]; n++)
@@ -2424,7 +2605,14 @@ static void menu_row(uint32_t i)
             v = "Off";
         break;
     case MI_TONE:
-        if (vtone && vtone <= 50u) {
+        if (vtone > 50u && vtone <= 50u + NDCS) {  /* a DCS code: "D023" */
+            uint32_t c = dcs_codes[vtone - 51u];
+            num[0] = 'D';
+            num[1] = (char)('0' + ((c >> 6) & 7u));
+            num[2] = (char)('0' + ((c >> 3) & 7u));
+            num[3] = (char)('0' + (c & 7u));
+            v = num;
+        } else if (vtone && vtone <= 50u) {
             uint32_t r, hz = udiv(tone_regs[vtone - 1u][0], 10, &r), q = udiv(hz, 100, &hz);
             num[0] = q ? (char)('0' + q) : ' ';
             num[1] = (char)('0' + udiv(hz, 10, &hz));
@@ -2518,7 +2706,7 @@ static void menu_draw(void)
     status_top(0);
     text_c(&F_MED, 26, "Settings", C_TEXT, C_BG);
     rcard(16, MENU_Y, 208, MENU_ROWS * MENU_H, C_TILE);
-    text_c(&F_S8, 300, "UV-32 fw 7.3", C_DIM, C_BG);
+    text_c(&F_S8, 300, "UV-32 fw 7.4", C_DIM, C_BG);
     for (uint32_t i = 0; i < MI_COUNT; i++)
         menu_row(i);
 }
@@ -2550,6 +2738,8 @@ static void menu_move(uint32_t down)
 static void xf_backup(void);
 static void vc_load(void);
 static void of_put(uint32_t i, uint32_t v);
+static uint32_t tt_v, tt_n;
+static void menu_tone_key(uint32_t k);
 static void menu_change(uint32_t more)
 {
     switch (menu_i) {
@@ -2614,7 +2804,7 @@ static void menu_change(uint32_t more)
         tz12 = more ? (tz12 < 26u ? tz12 + 1 : 0) : (tz12 ? tz12 - 1 : 26u);
         break;
     case MI_TONE:                                 /* the tone used in VFO; channels keep their own */
-        vtone = more ? (vtone < 50u ? vtone + 1u : 0) : (vtone ? vtone - 1u : 50u);
+        vtone = more ? (vtone < 50u + NDCS ? vtone + 1u : 0) : (vtone ? vtone - 1u : 50u + NDCS);
         if (mode != M_FM)
             rf_tune();
         break;
@@ -2653,6 +2843,11 @@ static void menu_change(uint32_t more)
             sq_set(rxf());
             hi = lo = 0;
         }
+        break;
+    case MI_ROGER:
+        roger = more ? (roger < 2u ? roger + 1u : 0) : (roger ? roger - 1u : 2u);
+        break;
+    case MI_MDC:                                   /* typed with the digit keys; OK / P1 / P2 do nothing */
         break;
     case MI_WX:
         wx_on ^= 1u;
@@ -2701,6 +2896,36 @@ static void ab_switch(void)
 static const uint8_t digit_of[20] = {
     0xFF,0xFF,0xFF,0xFF, 3,6,9,0xFF, 2,5,8,0, 1,4,7,0xFF, 0xFF,0xFF,0xFF,0xFF
 };
+/* Settings > Tone (the VFO's): # jumps between the tones and the DCS codes; digits type one directly:
+   a tone in tenths of Hz ("885" = 88.5, "1000" = 100.0), a DCS code by its three digits ("023"). */
+static void menu_tone_key(uint32_t k)
+{
+    if (k == K_HASH) {
+        vtone = vtone > 50u ? 1u : 51u;
+        tt_v = tt_n = 0;
+    } else {
+        uint32_t hit = 0;
+        tt_v = tt_v * 10u + digit_of[k];
+        tt_n++;
+        if (tt_n == 3u)                            /* a DCS code? (its digits read as a decimal number) */
+            for (uint32_t i = 0; !hit && i < NDCS; i++) {
+                uint32_t c = dcs_codes[i];
+                if (((c >> 6) & 7u) * 100u + ((c >> 3) & 7u) * 10u + (c & 7u) == tt_v)
+                    hit = 51u + i;
+            }
+        for (uint32_t i = 0; !hit && tt_n >= 3u && i < 50u; i++)
+            if (tone_regs[i][0] == tt_v)           /* tenths of Hz */
+                hit = i + 1u;
+        if (hit) {
+            vtone = hit;
+            tt_v = tt_n = 0;
+        } else if (tt_n >= 4u)
+            tt_v = tt_n = 0;
+    }
+    if (mode != M_FM)
+        rf_tune();
+}
+
 
 /* ---- repeater offset screen (hold # on the home screen, or Settings > Offset) ----------------------
    Types the offset for the channel in use (kept for that channel: every repeater keeps its own) or for
@@ -6523,7 +6748,7 @@ static void bt_cmd(void)
             bt_page_draw();
     }
     if (c == '?')
-        bt_line('#', "UV32 fw 7.3", 99);
+        bt_line('#', "UV32 fw 7.4", 99);
     else if (c == 'S')
         bt_status();
     else if (c == 'N') {                           /* N<name>: what the computer sees this module called */
@@ -6637,7 +6862,7 @@ static void bt_tick(void)
                 status_top(mode == M_FM ? 0 : s_level());
             else if (in_menu == SCR_MENU)
                 menu_draw();
-            bt_line('#', "UV32 fw 7.3 Bluetooth", 99);
+            bt_line('#', "UV32 fw 7.4 Bluetooth", 99);
         }
     } else
         deb = 0;
@@ -7830,14 +8055,27 @@ static void on_key(uint32_t k)
             bt_sub_key(k);
             return;
         }
-        if (k == K_UP || k == K_DOWN)
+        if (k == K_UP || k == K_DOWN) {
             menu_move(k == K_DOWN);
-        else if (k == K_OK || k == K_P2)
+            tt_v = tt_n = 0;
+        } else if (menu_i == MI_MDC && digit_of[k] != 0xFFu) {
+            mdc_new = ((mdc_id() << 4) | digit_of[k]) & 0xFFFFu;
+            mdc_dirty = 1;
+            menu_row(menu_i);
+        } else if (menu_i == MI_TONE && (k == K_HASH || digit_of[k] != 0xFFu)) {
+            menu_tone_key(k);
+            menu_row(menu_i);
+        } else if (k == K_OK || k == K_P2)
             menu_change(1);
         else if (k == K_P1)
             menu_change(0);
-        else if (k == K_BACK)
+        else if (k == K_BACK) {
+            if (mdc_dirty) {                       /* the typed MDC ID into flash, once */
+                mdc_dirty = 0;
+                of_put(MDC_WORD, mdc_new);
+            }
             home_draw();
+        }
         return;
     }
     if (k == K_OK) {
@@ -8023,7 +8261,7 @@ static void listen(void)
         }
         return;
     }
-    uint32_t need = tsq && cur_tone() && !mon, found, opn = 2;
+    uint32_t need = tsq && (cur_tone() || cur_dcs()) && !mon, found, opn = 2;
     if (sq_fac) {                                  /* Factory: the chip's decision, nothing else */
         uint32_t f0c = rf_read(0x0C), sg = (f0c >> 1) & 1u;
         found = !need || (f0c & 0x0400u);
@@ -8226,7 +8464,7 @@ void main_c(void)
     R32(GPIOF + BSRR) = FM_SDA | FM_SCL;
     make_output(GPIOF, 4);
     make_output(GPIOF, 5);
-    say("uv32 fw 7.3");
+    say("uv32 fw 7.4");
     lcd_init();
     lcd_clear();
     boot_show();                                  /* stays up until the home screen is drawn */
@@ -8333,8 +8571,11 @@ void main_c(void)
                     tx_start();
                 } else if (!p) {
                     wx_ptt = 0;
-                    if (txing)
+                    if (txing) {
+                        if (roger)
+                            roger_out();
                         tx_stop();
+                    }
                     tx_spent = 0;
                 }
                 draw_name();
