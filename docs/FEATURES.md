@@ -1,6 +1,6 @@
 # WaveX features
 
-Everything WaveX adds to the Baofeng UV-32, as of firmware 7.4.
+Everything WaveX adds to the Baofeng UV-32, as of firmware 8.0.
 
 ## Radio
 
@@ -8,7 +8,8 @@ Everything WaveX adds to the Baofeng UV-32, as of firmware 7.4.
 - **Channels and VFO.** Lower side button switches. Up to 200 channels; the flasher can load your own list from a CHIRP CSV export. Typing a frequency in VFO that matches a saved channel jumps to it.
 - **Frequency entry.** Type 6 digits (e.g. `146520`). Tuning steps 5, 6.25, 12.5, 25 and 100 kHz (Back on the home screen cycles the step).
 - **Receive modes.** Settings → Receive: **Auto** (AM in the air band 108–137 MHz with the factory's AM settings, FM elsewhere), **FM**, **NFM** (narrow receive filter), **AM**.
-- **Squelch 0–9** on P1/P2, **monitor**, **tone squelch**, CTCSS (50 standard tones) and DCS (104 standard codes) on transmit and receive. Settings → Tone picks the VFO's: # switches tones/codes, digits type one.
+- **Squelch 0–9** on P1/P2, **monitor**. **CTCSS** (50 standard tones) and **DCS** (104 standard codes): Settings → CTCSS and Settings → DCS each have Receive, Transmit, Ch squelch (channels listen for their own code) and Auto detect. Receive and transmit can differ; `#` turns a row off; digits type a value (885, 1000, 023).
+- **Busy lock** (Settings): no transmitting while the channel is busy. **Tail** (Settings): 55 Hz / DCS turn-off tail when you let go, and other radios' tails are cut off. **VOX** (Settings): Off, 1–5. **1750 Hz** burst (Settings). **Caller ID** (Settings): MDC1200 IDs of stations heard.
 - **Roger** (Settings → Roger): Off, Beep, or MDC1200 PTT ID with your own ID (Settings → MDC ID).
 - **Two squelch types** (Settings → Sq). **Factory**, the default: the radio chip decides from signal strength and noise with the factory's thresholds for each band, the way the stock firmware does; level 1–3 is usual. **Classic**: by signal strength alone, as in 6.8.
 - **S-meter** with S-units and dBm, plus a full-screen needle meter app with peak hold and a line of the chip's raw numbers (strength, noise, crackle, open or not). With the Factory squelch the home-screen meter shows nothing for noise.
@@ -37,7 +38,7 @@ Everything WaveX adds to the Baofeng UV-32, as of firmware 7.4.
 ## Transmit
 
 - Only while the talk button is held, only on: 144–148 MHz, 420–450 MHz, GMRS 1–7 and 15–22, and the GMRS repeater inputs 467.550–467.725 MHz.
-- Low, Mid or High power (Settings → TX power) with the factory's default values; GMRS channels 1–7 always use Low. 3-minute limit per press.
+- Low, Mid or High power (Settings → TX power) with the factory's default values; GMRS channels 1–7 always use Low. 3-minute limit per press; the screen counts down the time left.
 - Checked on the frequency actually transmitted (after offsets), so an offset can't take you out of band.
 
 ## Apps (OK on the home screen)
@@ -57,7 +58,9 @@ Everything WaveX adds to the Baofeng UV-32, as of firmware 7.4.
 | SAT | Satellite passes (loaded by the flasher page for your location): next passes, countdown, pointing, Doppler-corrected receive. |
 | APRS | Sends your GPS position as an APRS beacon on 144.390 MHz. |
 | TEXT | Messages between radios with the radio chip's data modem: chat bubbles, delivery ticks, retries, new-message chime, optional spoken messages. |
-| DTMF | DTMF keypad. |
+| DTMF | DTMF keypad; digits heard from other stations are shown too. |
+| CLOCK | Stopwatch, and a countdown timer that rings anywhere. |
+| COUNTER | Reads the frequency of a radio keyed up close by. |
 | SMETER | Needle S-meter. |
 | PACMAN, TETRIS, SNAKE, FLAPPY | Games. |
 | SETUP | Settings. |
