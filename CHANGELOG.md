@@ -1,5 +1,11 @@
 # Changelog
 
+## 7.4
+- **DCS receive.** With Settings → Tone sq on, a channel with a DCS code only opens for that code, as for CTCSS tones.
+- **DCS on the VFO.** Settings → Tone (was "CTCSS"): # switches between tones and the 104 DCS codes; or type one directly (885 = 88.5 Hz, 1000 = 100.0 Hz, 023 = DCS 023).
+- **Roger** (Settings → Roger): Off, Beep (two short tones) or MDC (an MDC1200 PTT ID burst, as on Motorola radios). Settings → MDC ID: type your four-digit ID; saved when you leave Settings.
+- DCS receive and the MDC1200 roger were tested on air.
+
 ## 7.3
 The first public release since 6.8; it includes everything from 6.9 to 7.3.
 - **Squelch like the stock radio.** A second squelch type, **Factory** (Settings → Sq), is now what a radio starts with: the radio chip decides from signal strength *and* noise, with the factory's thresholds for each band, so level 1–3 stays quiet on every band. The strength-only squelch of 6.8 is still there as **Classic**. Coming from 6.8, the squelch level is set to 2 once, because the same number is much tighter on the new scale.
