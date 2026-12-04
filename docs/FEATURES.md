@@ -1,6 +1,6 @@
 # WaveX features
 
-Everything WaveX adds to the Baofeng UV-32, as of firmware 7.3.
+Everything WaveX adds to the Baofeng UV-32, as of firmware 7.4.
 
 ## Radio
 
@@ -8,7 +8,8 @@ Everything WaveX adds to the Baofeng UV-32, as of firmware 7.3.
 - **Channels and VFO.** Lower side button switches. Up to 200 channels; the flasher can load your own list from a CHIRP CSV export. Typing a frequency in VFO that matches a saved channel jumps to it.
 - **Frequency entry.** Type 6 digits (e.g. `146520`). Tuning steps 5, 6.25, 12.5, 25 and 100 kHz (Back on the home screen cycles the step).
 - **Receive modes.** Settings → Receive: **Auto** (AM in the air band 108–137 MHz with the factory's AM settings, FM elsewhere), **FM**, **NFM** (narrow receive filter), **AM**.
-- **Squelch 0–9** on P1/P2, **monitor**, **tone squelch**, CTCSS (50 standard tones) and DCS (experimental).
+- **Squelch 0–9** on P1/P2, **monitor**, **tone squelch**, CTCSS (50 standard tones) and DCS (104 standard codes) on transmit and receive. Settings → Tone picks the VFO's: # switches tones/codes, digits type one.
+- **Roger** (Settings → Roger): Off, Beep, or MDC1200 PTT ID with your own ID (Settings → MDC ID).
 - **Two squelch types** (Settings → Sq). **Factory**, the default: the radio chip decides from signal strength and noise with the factory's thresholds for each band, the way the stock firmware does; level 1–3 is usual. **Classic**: by signal strength alone, as in 6.8.
 - **S-meter** with S-units and dBm, plus a full-screen needle meter app with peak hold and a line of the chip's raw numbers (strength, noise, crackle, open or not). With the Factory squelch the home-screen meter shows nothing for noise.
 - **Dual watch.** Watches the other side; a signal there switches you to it.
