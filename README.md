@@ -15,7 +15,9 @@ Flash it from your browser. No software to install. The factory loader is never 
 ![License](https://img.shields.io/badge/license-GPL--3.0-green)
 ![Views](https://komarev.com/ghpvc/?username=uv32-wavex-wavex-uv32&label=views&color=8a2be2)
 
-**[⚡ Flash it now](https://uv32-wavex.github.io/wavex-uv32/)** · **[🔵 Bluetooth Link app](https://uv32-wavex.github.io/wavex-uv32/link.html)** · **[📖 Features](docs/FEATURES.md)** · **[🛠 Hardware notes](docs/HARDWARE.md)**
+**[⚡ Flash it now](https://uv32-wavex.github.io/wavex-uv32/)** · **[🔵 Bluetooth Link app](https://uv32-wavex.github.io/wavex-uv32/link.html)** · **[📖 Features](docs/FEATURES.md)** · **[🛠 Hardware notes](docs/HARDWARE.md)** · **[📺 YouTube](https://www.youtube.com/@WaveX-Radio)**
+
+**[▶ Watch the 2-minute video tour](https://www.youtube.com/watch?v=F-BQIUgBTlg)**
 
 <img src="screenshots/banner.png" alt="WaveX screens: home, apps, FM watch, auto tone, S-meter, settings">
 
