@@ -1,6 +1,6 @@
 # WaveX features
 
-Everything WaveX adds to the Baofeng UV-32, as of firmware 8.0.
+Everything WaveX adds to the Baofeng UV-32, as of firmware 8.1.
 
 ## Radio
 
@@ -20,6 +20,13 @@ Everything WaveX adds to the Baofeng UV-32, as of firmware 8.0.
 - **Weather alert** (Settings → WX alert, experimental): checks the strongest NOAA weather channel for the alert tone every few quiet seconds.
 - **Activity log.** The last places a signal was heard are kept.
 
+## New in 8.1
+
+- **Wide RX** (Settings): VFO receive 14–660 and 894–1850 MHz (cell bands skipped). **USB** receive (Settings → Receive). Auto AM also on 225–400 MHz.
+- **1.25 m transmit** (222–225 MHz, experimental: check the 2nd harmonic first). **VOR ident** decoded on 108–118 MHz.
+- **Settings → Audio**: receive level Normal / Low / High. **APRS**: `*` picks the frequency for your region.
+- **SCOPE** waterfall, **S-meter** antenna compare (OK saves antenna A), **DMR** tag on home, **TOOLS** app: Heard log, Morse practice, Antenna test, Registers.
+
 ## Repeaters
 
 - **Typed offsets.** Hold `#` on the home screen (or Settings → Offset). Type the offset in kHz, Up = +, Down = −, OK saves. The screen shows the RX and TX frequency live, and the TX turns red if the result is outside the transmit limits.
@@ -37,7 +44,7 @@ Everything WaveX adds to the Baofeng UV-32, as of firmware 8.0.
 
 ## Transmit
 
-- Only while the talk button is held, only on: 144–148 MHz, 420–450 MHz, GMRS 1–7 and 15–22, and the GMRS repeater inputs 467.550–467.725 MHz.
+- Only while the talk button is held, only on: 144–148 MHz, 222–225 MHz (experimental), 420–450 MHz, GMRS 1–7 and 15–22, and the GMRS repeater inputs 467.550–467.725 MHz.
 - Low, Mid or High power (Settings → TX power) with the factory's default values; GMRS channels 1–7 always use Low. 3-minute limit per press; the screen counts down the time left.
 - Checked on the frequency actually transmitted (after offsets), so an offset can't take you out of band.
 
