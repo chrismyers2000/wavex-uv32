@@ -1,5 +1,20 @@
 # Changelog
 
+## 8.0
+Includes 7.5, which was not released on its own.
+- **CTCSS and DCS pages.** Settings → CTCSS and Settings → DCS replace Tone and Tone sq. Each page has **Receive** (the squelch opens only for that tone or code), **Transmit** (sent with the talk button), **Ch squelch** (channels listen for their own code) and **Auto detect** (auto tone / auto DCS on or off). Receive and transmit can differ. **#** turns a row off in one press; digits type a value (885 = 88.5 Hz, 023 = D023).
+- **DCS on transmit fixed:** now sent with normal polarity, so scanners and other radios decode it.
+- **Busy lock** (Settings): the talk button does nothing while someone is on the channel.
+- **Tail** (Settings): a short tail tone when you let go (55 Hz for CTCSS, the 134.4 Hz turn-off code for DCS), so other radios close without a squelch burst. It also cuts off the tail from other radios.
+- **VOX** (Settings): Off, or 1 (loud voice) to 5 (soft voice), using the radio chip's own voice detection.
+- **CLOCK app:** stopwatch, and a countdown timer (1–99 min) that rings wherever you are; any key stops it.
+- **COUNTER app:** reads the frequency of a radio keyed up close by.
+- **Talk timer:** while you transmit, the screen counts down the time left before the 3-minute stop.
+- **Caller ID** (Settings): shows the MDC1200 ID of whoever keys up. **DTMF** digits heard are shown on the home screen and in the DTMF app. **Auto DCS:** the DCS code a station sends is shown as `AD023`.
+- **1750 Hz** (Settings): a half-second 1750 Hz burst at the start of each transmission, for repeaters that need one.
+- The radio's speaker stays off while you transmit (no feedback).
+- Checked on a real radio: the CTCSS/DCS pages, DCS on transmit, busy lock, tail, VOX, CLOCK, COUNTER, talk timer, 1750 Hz. Tested in an emulator only: caller ID, DTMF decoding, auto DCS.
+
 ## 7.4
 - **DCS receive.** With Settings → Tone sq on, a channel with a DCS code only opens for that code, as for CTCSS tones.
 - **DCS on the VFO.** Settings → Tone (was "CTCSS"): # switches between tones and the 104 DCS codes; or type one directly (885 = 88.5 Hz, 1000 = 100.0 Hz, 023 = DCS 023).
