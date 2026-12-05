@@ -1,5 +1,14 @@
 # Changelog
 
+## 8.2
+- **FM radio on older UV-32s** (no FCC ID on the label): their FM chip answers at its standard address instead of the one newer radios use. WaveX now checks both and uses the one that answers. Confirmed on two older radios.
+- **Settings → TX: Off** makes the radio listen-only: the talk button and the talk line on the jack are ignored. Useful with earbud adapters that short the jack's talk contact.
+- **FM radio signal bars:** the bars under the frequency now show the FM chip's own signal reading.
+- **App menu wraps around:** Up on the top row goes to the page before (from the first page to the last), Down from the dock goes to the next page.
+- **VOR ident:** adapts to the station's Morse speed, and the VOR tone no longer shows as a DTMF digit.
+- The small and medium fonts no longer have the rarely used characters { | } ~ (they show as blank), to make room.
+- Still open: NOAA weather on radios with the older BK4819 radio chip (issue #3).
+
 ## 8.1
 - **Wide RX** (Settings → Wide RX): the VFO receives 14–660 MHz and 894–1850 MHz (the cell phone bands are skipped). Receive only, and weak far from the radio's own bands. Type `050000` for 50 MHz; above 1 GHz tune with Up/Down.
 - **USB (single sideband) receive**: Settings → Receive → USB. Up/Down tune in 100 Hz steps.
