@@ -1,11 +1,11 @@
 # WaveX features
 
-Everything WaveX adds to the Baofeng UV-32, as of firmware 8.3. Website: [wavexradio.com](https://wavexradio.com).
+Everything WaveX adds to the Baofeng UV-32, as of firmware 8.4. Website: [wavexradio.com](https://wavexradio.com).
 
 ## Radio
 
 - **Two sides, A and B.** `*` swaps. Each side remembers channel or VFO and its frequency. The side you are not on is shown in the lower card.
-- **Channels and VFO.** Lower side button switches. Up to 200 channels; the flasher can load your own list from a CHIRP CSV export. Typing a frequency in VFO that matches a saved channel jumps to it.
+- **Channels and VFO.** Lower side button switches. Up to 1000 channels (8.4): the flasher loads up to 118 of your own from a CHIRP CSV export, and **Send to radio** at [wavexradio.com/channels](https://wavexradio.com/channels) puts up to 990 in the radio's memory chip. Typing a frequency in VFO that matches a saved channel jumps to it.
 - **Frequency entry.** Type 6 digits (e.g. `146520`). Tuning steps 5, 6.25, 12.5, 25 and 100 kHz (Back on the home screen cycles the step).
 - **Receive modes.** Settings → Receive: **Auto** (AM in the air band 108–137 MHz with the factory's AM settings, FM elsewhere), **FM**, **NFM** (narrow receive filter), **AM**.
 - **Squelch 0–9** on P1/P2, **monitor**. **CTCSS** (50 standard tones) and **DCS** (104 standard codes): Settings → CTCSS and Settings → DCS each have Receive, Transmit, Ch squelch (channels listen for their own code) and Auto detect. Receive and transmit can differ; `#` turns a row off; digits type a value (885, 1000, 023).
@@ -19,6 +19,12 @@ Everything WaveX adds to the Baofeng UV-32, as of firmware 8.3. Website: [wavexr
 - **Battery saver** (Settings → Saver, off at first): after ten quiet seconds the receiver naps between short looks.
 - **Weather alert** (Settings → WX alert, experimental): checks the strongest NOAA weather channel for the alert tone every few quiet seconds.
 - **Activity log.** The last places a signal was heard are kept.
+
+## New in 8.4
+| | |
+|---|---|
+| 📚 **1000 channels** | Send up to 990 channels (+10 built in) from [wavexradio.com/channels](https://wavexradio.com/channels) over the cable: **OK → TOOLS → Load channels**, then **Send to radio**. Kept in the radio's memory chip; no reflash. |
+| 🎯 **Crystal trim** | The radio's own crystal correction from its factory calibration is applied to every frequency, as the original firmware does. |
 
 ## New in 8.3
 
@@ -47,7 +53,7 @@ Everything WaveX adds to the Baofeng UV-32, as of firmware 8.3. Website: [wavexr
 - **Per channel.** Every channel keeps its own offset; `#` on the offset screen returns to the value from your channel list.
 - **VFO auto offset.** With nothing typed, the VFO follows the band plan: 2 m pairs ±600 kHz, 440–445 MHz +5 MHz. A typed VFO offset is kept separately for VHF and UHF.
 - **Reverse.** Hold Back on the home screen to listen on the repeater's input; hold it again to go back.
-- **Nearest repeaters (REPEAT).** With a repeater list loaded by the flasher page (any CSV with output and input frequency or offset, tone, call sign, latitude and longitude; up to 320 FM repeaters on 2 m and 70 cm), the app lists the five closest by GPS with offset, tone, distance and direction. P2 switches between all, 2 m and 70 cm; OK tunes it in on the VFO with offset and tone set. Typing a listed frequency on the VFO applies its offset and tone too.
+- **Nearest repeaters (REPEAT).** With a repeater list loaded by the flasher page (any CSV with output and input frequency or offset, tone, call sign, latitude and longitude; up to 280 FM repeaters on 2 m and 70 cm), the app lists the five closest by GPS with offset, tone, distance and direction. P2 switches between all, 2 m and 70 cm; OK tunes it in on the VFO with offset and tone set. Typing a listed frequency on the VFO applies its offset and tone too.
 - **Auto tone.** While a repeater is heard, the CTCSS tone it sends is measured and matched to the 50 standard tones. When you transmit on that frequency and the channel has no tone of its own, that tone is sent. Shown as `A` + tone on the info line (`T` = a tone you set).
 
 ## FM broadcast
