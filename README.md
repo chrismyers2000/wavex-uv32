@@ -9,8 +9,8 @@
 Flash it from your browser. No software to install. The factory loader is never touched.
 
 [![Build](../../actions/workflows/build.yml/badge.svg)](../../actions/workflows/build.yml)
-![Version](https://img.shields.io/badge/firmware-8.3-2EB7FF)
-![Size](https://img.shields.io/badge/size-113%20of%20120%20KB-orange)
+![Version](https://img.shields.io/badge/firmware-8.4-2EB7FF)
+![Size](https://img.shields.io/badge/size-120%20of%20120%20KB-orange)
 ![MCU](https://img.shields.io/badge/MCU-Cortex--M0%20FT32F072-blue)
 ![License](https://img.shields.io/badge/license-GPL--3.0-green)
 ![Views](https://komarev.com/ghpvc/?username=uv32-wavex-wavex-uv32&label=views&color=8a2be2)
@@ -69,7 +69,9 @@ You need: a UV-32, its USB programming cable (Kenwood-style two-pin, CH340), and
 3. Tick the box under the warning (there is no way back to the original firmware), click **Start** and pick the port named **USB-SERIAL CH340**. The page puts the radio in update mode by itself; no buttons to hold. It takes about 15 seconds.
 4. When the radio shows a frequency, click **Done** and unplug the cable (the speaker stays silent while the cable is in).
 
-Optional on the same page: load your own channel list from a **CHIRP CSV export**, a repeater list for the REPEAT app, and satellite passes for your location.
+**Big channel lists (8.4):** up to 1000 channels. Import a CHIRP export or a repeater directory CSV at [wavexradio.com/channels](https://wavexradio.com/channels), then on the radio open **OK → TOOLS → Load channels** and click **Send to radio**. The list goes into the radio's memory chip in seconds, without reflashing.
+
+Optional on the same page: load your own channel list (up to 118) from a **CHIRP CSV export**, a repeater list for the REPEAT app, and satellite passes for your location.
 
 **Already on WaveX 6.3 or newer?** Update without the cable: open the [Link app](https://uv32-wavex.github.io/wavex-uv32/link.html), connect over Bluetooth, go to **Update** and pick the new `index.html` or `.bin`. Coming from 6.8, your squelch level is set to 2 once, because the new squelch uses the stock radio's scale (Settings → Sq switches back to the old one).
 

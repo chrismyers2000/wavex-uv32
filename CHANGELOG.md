@@ -1,5 +1,12 @@
 # Changelog
 
+## 8.4
+- **1000 channels.** Lists longer than the firmware can hold now live in the radio's memory chip: up to 990 of your own plus the 10 built-in weather and satellite channels. Import a CHIRP export or a repeater directory CSV at [wavexradio.com/channels](https://wavexradio.com/channels), open **OK → TOOLS → Load channels** on the radio and click **Send to radio**. No reflash; every block is read back and checked. "Go back to the built-in list" on the same page removes it again.
+- The list built into the firmware now holds 128 channels (the flasher fits 118 of yours plus the 10 built in), to make room. Longer lists go through Send to radio.
+- Offsets typed on the radio and scan skips marked on the radio apply to the first 200 channels; channels after that use the offset and skip setting from the list.
+- **Crystal trim:** each radio's own crystal correction is now read from its factory calibration and applied to every frequency, exactly as the original firmware does (up to ±4 ppm, about ±650 Hz at 162.55 MHz).
+- NOAA on older BK4819 radios (issue #3): a separate **8.4 NOAA test** pre-release holds the receiver's gain control at its top step on those radios. Please report back on the issue.
+
 ## 8.3
 - **Build your radio:** pick a preset (Full, Ham, Listen-only, Lite) or tick apps one by one at [wavexradio.com/build](https://wavexradio.com/build). The flasher writes your choices into the firmware as it loads it. Hidden apps are left off the app screen; RADIO, TEXT, GPS and SETUP stay in the dock.
 - **Transmit choice:** ham bands and GMRS (the default), **listen only** (transmit locked off, Settings shows "Locked"), or, after a disclaimer, the radio's **factory transmit range** (136–174, 220–260, 400–520 MHz; Settings shows "Wide"). You are responsible for being licensed for every frequency you transmit on.
