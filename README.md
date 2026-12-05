@@ -9,15 +9,15 @@
 Flash it from your browser. No software to install. The factory loader is never touched.
 
 [![Build](../../actions/workflows/build.yml/badge.svg)](../../actions/workflows/build.yml)
-![Version](https://img.shields.io/badge/firmware-8.2-2EB7FF)
+![Version](https://img.shields.io/badge/firmware-8.3-2EB7FF)
 ![Size](https://img.shields.io/badge/size-113%20of%20120%20KB-orange)
 ![MCU](https://img.shields.io/badge/MCU-Cortex--M0%20FT32F072-blue)
 ![License](https://img.shields.io/badge/license-GPL--3.0-green)
 ![Views](https://komarev.com/ghpvc/?username=uv32-wavex-wavex-uv32&label=views&color=8a2be2)
 
-**[⚡ Flash it now](https://uv32-wavex.github.io/wavex-uv32/)** · **[🔵 Bluetooth Link app](https://uv32-wavex.github.io/wavex-uv32/link.html)** · **[📖 Features](docs/FEATURES.md)** · **[🛠 Hardware notes](docs/HARDWARE.md)** · **[📺 YouTube](https://www.youtube.com/@WaveX-Radio)**
+**[🌐 wavexradio.com](https://wavexradio.com)** · **[⚡ Flash it now](https://uv32-wavex.github.io/wavex-uv32/)** · **[🛠 Build your radio](https://wavexradio.com/build)** · **[🔵 Bluetooth Link app](https://uv32-wavex.github.io/wavex-uv32/link.html)** · **[📖 Features](docs/FEATURES.md)** · **[🛠 Hardware notes](docs/HARDWARE.md)** · **[📺 YouTube](https://www.youtube.com/@WaveX-Radio)**
 
-**[▶ Watch the 2-minute video tour](https://www.youtube.com/watch?v=F-BQIUgBTlg)**
+**[▶ Watch the 2-minute video tour](https://www.youtube.com/watch?v=F-BQIUgBTlg)** · **[🎮 Try it in your browser](https://wavexradio.com/try)** · **[🩺 Radio check](https://wavexradio.com/check)**
 
 <img src="screenshots/banner.png" alt="WaveX screens: home, apps, FM watch, auto tone, S-meter, settings">
 
@@ -111,8 +111,8 @@ If you try something from the second row, please [open an issue](../../issues/ne
 
 ## Legal and safety
 
-- **Transmit is locked in the firmware** to: 144–148 MHz, 222–225 MHz (experimental), 420–450 MHz (US amateur), GMRS channels 1–7 and 15–22 and the eight GMRS repeater inputs, 3 minutes per press. Everything else is receive-only. The limits are checked on the frequency you actually transmit on (after the offset). Power is Low, Mid or High (Settings → TX power); GMRS channels 1–7 always use Low. The power values are the factory's defaults; real output differs from radio to radio and has not been measured.
-- **Why no MURS (or other services)?** The UV-32's FCC grant ([2AJGM-NA32UV](https://fccid.io/2AJGM-NA32UV)) covers Part 15 only (receive and Bluetooth); it is sold as an amateur radio, and Baofeng's own manual says using it on FRS/GMRS/MURS is not legal. MURS requires radios certified for MURS, so WaveX keeps MURS receive-only. The stock firmware not blocking it does not make it legal. If you need MURS, use a MURS-certified radio.
+- **By default, transmit is locked in the firmware** to: 144–148 MHz, 222–225 MHz (experimental), 420–450 MHz (US amateur), GMRS channels 1–7 and 15–22 and the eight GMRS repeater inputs, 3 minutes per press. Everything else is receive-only. The limits are checked on the frequency you actually transmit on (after the offset). Power is Low, Mid or High (Settings → TX power); GMRS channels 1–7 always use Low. The power values are the factory's defaults; real output differs from radio to radio and has not been measured.
+- **Build choices (8.3):** a build can instead be **listen only** (transmit locked off), or, only after the user accepts a disclaimer in the builder and again in the flasher, use the radio's **factory transmit range** (136–174, 220–260, 400–520 MHz). Settings → TX shows "Locked" or "Wide". The UV-32's FCC grant ([2AJGM-NA32UV](https://fccid.io/2AJGM-NA32UV)) covers Part 15 only (receive and Bluetooth); it is sold as an amateur radio, and it is not certified for MURS, FRS, business or public-safety services. If you choose the factory range, you alone are responsible for being licensed and authorised for every frequency you transmit on.
 - You need an **amateur licence** for the ham bands and a **GMRS licence** for GMRS (US). Check your own country's rules.
 - Changing the firmware of a radio may affect its equipment certification for some services. That's your call; know your rules.
 - No warranty. Not affiliated with or endorsed by Baofeng.

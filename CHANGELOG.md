@@ -1,5 +1,15 @@
 # Changelog
 
+## 8.3
+- **Build your radio:** pick a preset (Full, Ham, Listen-only, Lite) or tick apps one by one at [wavexradio.com/build](https://wavexradio.com/build). The flasher writes your choices into the firmware as it loads it. Hidden apps are left off the app screen; RADIO, TEXT, GPS and SETUP stay in the dock.
+- **Transmit choice:** ham bands and GMRS (the default), **listen only** (transmit locked off, Settings shows "Locked"), or, after a disclaimer, the radio's **factory transmit range** (136–174, 220–260, 400–520 MHz; Settings shows "Wide"). You are responsible for being licensed for every frequency you transmit on.
+- **Radio check:** OK → TOOLS → Radio check sends a hardware report over the cable (radio chip, FM chip address, memory chip, battery, transmit mode, build). [wavexradio.com/check](https://wavexradio.com/check) reads it in Chrome or Edge, explains it and makes a ready-made GitHub issue.
+- **Squelch hang time:** the squelch stays open about 0.3 s after a signal dips, so fluttering signals (weak repeaters, nets) no longer chop open and closed.
+- **wavexradio.com** on the radio (bottom of Settings) and on the flasher page.
+- The Bluetooth link now reports the right firmware version.
+- The repeater list holds up to 280 repeaters (was 320), to make room for the above.
+- Still open: NOAA weather on radios with the older BK4819 radio chip (issue #3). Coming in 8.4: 1000+ channels.
+
 ## 8.2
 - **FM radio on older UV-32s** (no FCC ID on the label): their FM chip answers at its standard address instead of the one newer radios use. WaveX now checks both and uses the one that answers. Confirmed on two older radios.
 - **Settings → TX: Off** makes the radio listen-only: the talk button and the talk line on the jack are ignored. Useful with earbud adapters that short the jack's talk contact.
