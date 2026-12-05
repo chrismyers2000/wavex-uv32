@@ -100,7 +100,7 @@ python3 gen_chans.py                 # only if you edited channels.csv
 sh build.sh                          # -> wavex-uv32.bin
 ```
 
-The build is reproducible: `src/` builds byte-for-byte into `firmware/wavex-uv32-8.2.bin`. GitHub Actions builds every push.
+The build is reproducible: with clang 18 (the one in Ubuntu 24.04), `src/` builds byte-for-byte into `firmware/wavex-uv32-8.4.bin`. GitHub Actions builds every push and compares the result with that file.
 
 How it fits: plain C, no libraries, no hardware divide (Cortex-M0), `clang -Oz`, linked at `0x08001000` behind the factory loader. Every radio-chip register sequence was worked out by reading what the factory program writes; see **[docs/HARDWARE.md](docs/HARDWARE.md)**.
 
@@ -108,8 +108,8 @@ How it fits: plain C, no libraries, no hardware divide (Cortex-M0), `clang -Oz`,
 
 | | |
 |---|---|
-| ✅ Confirmed on a real radio | Receive, screen, keys, both squelch types and the meter, scan, transmit, FM broadcast, GPS, TEXT between radios, speech, Bluetooth link (9600 baud) and the PC app, update over Bluetooth, the REPEAT list with a GPS fix, DCS receive and the MDC1200 roger (7.4), CTCSS/DCS pages, busy lock, tail, VOX, CLOCK, COUNTER, talk timer, 1750 Hz (8.0); 1.25 m transmit, USB, audio level, waterfall, Heard log, Morse (8.1); FM radio on older radios (8.2) |
-| 🧪 Tested in an emulator only (feedback welcome) | The new Low / Mid / High power values (not measured), battery saver, scan groups and skip, key lock, reverse, weather alert, air-band AM, tuning in a repeater from REPEAT, FM watch, typed/auto offsets, auto tone, NFM, MDC1200 caller ID, DTMF decoding, auto DCS; Wide RX, VOR ident, APRS region, antenna compare, DMR tag (8.1); TX off, FM radio bars, wrapping app menu (8.2) |
+| ✅ Confirmed on a real radio | Receive, screen, keys, both squelch types and the meter, scan, transmit, FM broadcast, GPS, TEXT between radios, speech, Bluetooth link (9600 baud) and the PC app, update over Bluetooth, the REPEAT list with a GPS fix, DCS receive and the MDC1200 roger (7.4), CTCSS/DCS pages, busy lock, tail, VOX, CLOCK, COUNTER, talk timer, 1750 Hz (8.0); 1.25 m transmit, USB, audio level, waterfall, Heard log, Morse (8.1); FM radio on older radios (8.2); a 243-channel list sent from the website and scanned (8.4) |
+| 🧪 Tested in an emulator only (feedback welcome) | The new Low / Mid / High power values (not measured), battery saver, scan groups and skip, key lock, reverse, weather alert, air-band AM, tuning in a repeater from REPEAT, FM watch, typed/auto offsets, auto tone, NFM, MDC1200 caller ID, DTMF decoding, auto DCS; Wide RX, VOR ident, APRS region, antenna compare, DMR tag (8.1); TX off, FM radio bars, wrapping app menu (8.2); build choices, radio check (8.3); lists up to the full 1000 channels, crystal trim (8.4) |
 
 If you try something from the second row, please [open an issue](../../issues/new/choose) with what happened.
 
