@@ -14,10 +14,12 @@ Flash it from your browser. No software to install. The factory loader is never 
 ![MCU](https://img.shields.io/badge/MCU-Cortex--M0%20FT32F072-blue)
 ![License](https://img.shields.io/badge/license-GPL--3.0-green)
 ![Views](https://komarev.com/ghpvc/?username=uv32-wavex-wavex-uv32&label=views&color=8a2be2)
+[![Discord](https://img.shields.io/badge/Discord-join%20the%20chat-5865F2?logo=discord&logoColor=white)](https://wavexradio.com/discord)
+[![Ko-fi](https://img.shields.io/badge/Ko--fi-buy%20us%20a%20coffee-FF5E5B?logo=ko-fi&logoColor=white)](https://ko-fi.com/wavexradio)
 
 **[🌐 wavexradio.com](https://wavexradio.com)** · **[⚡ Flash it now](https://uv32-wavex.github.io/wavex-uv32/)** · **[🛠 Build your radio](https://wavexradio.com/build)** · **[🔵 Bluetooth Link app](https://uv32-wavex.github.io/wavex-uv32/link.html)** · **[📖 Features](docs/FEATURES.md)** · **[🛠 Hardware notes](docs/HARDWARE.md)** · **[📺 YouTube](https://www.youtube.com/@WaveX-Radio)**
 
-**[▶ Watch the 2-minute video tour](https://www.youtube.com/watch?v=F-BQIUgBTlg)** · **[🎮 Try it in your browser](https://wavexradio.com/try)** · **[🩺 Radio check](https://wavexradio.com/check)**
+**[▶ Watch the 2-minute video tour](https://www.youtube.com/watch?v=F-BQIUgBTlg)** · **[🎮 Try it in your browser](https://wavexradio.com/try)** · **[🩺 Radio check](https://wavexradio.com/check)** · **[💬 Discord](https://wavexradio.com/discord)** · **[☕ Support](https://ko-fi.com/wavexradio)**
 
 <img src="screenshots/banner.png" alt="WaveX screens: home, apps, FM watch, auto tone, S-meter, settings">
 
@@ -117,6 +119,12 @@ If you try something from the second row, please [open an issue](../../issues/ne
 - Changing the firmware of a radio may affect its equipment certification for some services. That's your call; know your rules.
 - No warranty. Not affiliated with or endorsed by Baofeng.
 
+## Community and support
+
+- **[💬 Discord](https://wavexradio.com/discord)**: live help, setups, feature ideas and release news.
+- **[🗺 Roadmap](https://wavexradio.com/roadmap)**: see what's being built and vote on what comes next.
+- **[☕ Ko-fi](https://ko-fi.com/wavexradio)**: WaveX is free and stays free. Tips pay for test radios and hosting so new radios get tested on real hardware.
+
 ## Contributing
 
 Issues and pull requests are welcome, especially reports from real radios. Good first ideas: reading each radio's own calibration from its memory chip, narrow-FM transmit for narrow repeaters.
@@ -128,5 +136,7 @@ GPL-3.0, see [LICENSE](LICENSE). Screen fonts are rendered from DejaVu fonts (Bi
 <div align="center">
 
 ⭐ **If WaveX is useful to you, a star helps other UV-32 owners find it.**
+
+[💬 Join the Discord](https://wavexradio.com/discord) · [☕ Buy us a coffee](https://ko-fi.com/wavexradio)
 
 </div>
