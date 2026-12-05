@@ -739,7 +739,22 @@ static inline const ChTab *chtab(void)
     __asm__ volatile("" : "+r"(p));
     return p;
 }
-#define chans (chtab()->c)
+/* 8.4: a list longer than the build holds lives in the memory chip at CHX_BASE: a 16-byte head ("CHXB",
+   count, 8 spare) then the channels, 28 bytes each, as in the build's table. When the chip holds a list it
+   replaces the build's one. The radio keeps, in the memory past its 4 KB of variables (free unless an update
+   is running), a 16-bit key of each channel's frequency (for "which channel is this frequency") and four
+   blocks of 16 channels read from the chip; CH(i) hands back channel i from the build or from a block. */
+#define CHX_BASE 0x1F0000u
+#define CHX_MAX 1000u
+#define CHX_KEY ((volatile uint16_t *)0x20002000u)    /* 2000 bytes */
+#define CHX_BLK ((Chan *)0x20002800u)                 /* 4 x 16 x 28 = 1792 bytes */
+#define CHX_TAG ((volatile uint16_t *)0x20002F00u)    /* block held in each slot, plus one; [4] = next slot to reuse */
+static uint16_t chx_n;
+static const Chan *chp(uint32_t i);
+static void chx_init(void);
+static uint32_t xf_wake(void);
+static void hw_release(void);
+#define CH(i) (*chp(i))
 /* Repeaters with their positions (7.2), for "the nearest repeaters": frequency and shift in 10 Hz, position
    in 1/10000 minute of arc (south and west negative), CTCSS tone number (0 = none), call sign. The build
    holds none: the flash page finds the table by its first word ("RPTB") and writes in the list the user
@@ -766,8 +781,8 @@ static inline const WxCfg *wxcfg(void)
     return p;
 }
 #define RX_LOCK (wxcfg()->flags & 1u)
-#define FW_VER "8.3"
-#define NCHAN (chtab()->n > CH_MAX ? CH_MAX : chtab()->n)
+#define FW_VER "8.4"
+#define NCHAN (chx_n ? (uint32_t)chx_n : chtab()->n > CH_MAX ? CH_MAX : chtab()->n)
 static const uint16_t steps[] = { 500, 625, 1250, 2500, 10000 };  /* 5, 6.25, 12.5, 25, 100 kHz in 10 Hz units */
 static const char step_name[5][9] = { "5 kHz", "6.25 kHz", "12.5 kHz", "25 kHz", "100 kHz" };
 #define NSTEPS 5u
@@ -824,14 +839,14 @@ static void ps_kick(void);
 #define OF_MAGIC 0x4F46u                           /* in the page's last half-word once it is ours */
 static int32_t of_get(uint32_t i, int32_t dflt)    /* in 10 Hz, like the channel table's shift */
 {
-    uint32_t v = *(volatile const uint16_t *)(OF_PAGE + 2u * i);
+    uint32_t v = i < OF_VFO + 2u ? *(volatile const uint16_t *)(OF_PAGE + 2u * i) : 0xFFFFu;
     if (*(volatile const uint16_t *)(OF_PAGE + 1022u) != OF_MAGIC || v == 0xFFFFu)
         return dflt;
     return ((int32_t)v - 0x8000) * 100;
 }
 static int32_t ch_shift(uint32_t i)
 {
-    return of_get(i, chans[i].shift);
+    return i < OF_VFO ? of_get(i, CH(i).shift) : CH(i).shift;   /* 8.4: typed offsets for the first 200 only */
 }
 /* Channels a scan leaves out, marked on the radio (Back during a scan): one bit a channel in the same page,
    half-words 208-220, 0 = leave out, so a fresh page leaves none out. Settings > Skips clears them. */
@@ -852,7 +867,7 @@ static uint32_t mdc_id(void)
 static uint32_t sk_get(uint32_t i)
 {
     volatile const uint16_t *pg = (volatile const uint16_t *)OF_PAGE;
-    return pg[511] == OF_MAGIC && !((pg[SK_WORD + (i >> 4)] >> (i & 15u)) & 1u);
+    return i < 208u && pg[511] == OF_MAGIC && !((pg[SK_WORD + (i >> 4)] >> (i & 15u)) & 1u);
 }
 /* Automatic repeater offset for the VFO (when none was typed): the usual 2 m pairs, and 70 cm repeaters
    on 440-445 MHz with inputs 5 MHz up. In 10 kHz units. */
@@ -971,7 +986,7 @@ static uint32_t tx_band_ok(uint32_t f)
 }
 static uint32_t tx_ok(void)
 {
-    if (tx_off || RX_LOCK || mode == M_FM || (mode == M_CH && (chans[ch].flags & CH_NOTX)))
+    if (tx_off || RX_LOCK || mode == M_FM || (mode == M_CH && (CH(ch).flags & CH_NOTX)))
         return 0;
     return tx_band_ok(tx_freq());
 }
@@ -985,7 +1000,7 @@ static uint32_t is_am(void)
    The VFO's choice (vtone): 1-50 a CTCSS tone, 51-154 a DCS code from the table below (7.4). */
 static uint32_t cur_tone(void)
 {
-    uint32_t t = mode == M_CH ? chans[ch].tone : mode == M_VFO ? (rp_f && rp_f == freq && rp_tone ? rp_tone : vtone) : 0;
+    uint32_t t = mode == M_CH ? CH(ch).tone : mode == M_VFO ? (rp_f && rp_f == freq && rp_tone ? rp_tone : vtone) : 0;
     return t <= 50u ? t : 0;
 }
 #define NDCS 104u
@@ -1003,7 +1018,7 @@ static const uint16_t dcs_codes[NDCS] = {          /* the 104 standard DCS codes
 static uint32_t cur_dcs(void)
 {
     if (mode == M_CH)
-        return chans[ch].dcs;
+        return CH(ch).dcs;
     if (mode == M_VFO && vtone > 50u && vtone <= 50u + NDCS && !(rp_f && rp_f == freq && rp_tone))
         return dcs_codes[vtone - 51u];
     return 0;
@@ -1019,7 +1034,7 @@ static uint32_t rx_tone(void)
 static uint32_t rx_dcs(void)
 {
     if (mode == M_CH)
-        return tsq ? chans[ch].dcs : 0;
+        return tsq ? CH(ch).dcs : 0;
     return mode == M_VFO && vrx > 50u && vrx <= 50u + NDCS ? dcs_codes[vrx - 51u] : 0;
 }
 /* The chip's sub-audible code registers for a DCS code, as the factory routine 0x08002358 writes them for
@@ -1126,6 +1141,19 @@ static uint32_t sq_look(uint32_t f)                /* by reading alone (range sc
     return sq_fac ? sq_fth(f, 0, 0) + 24u : SQ_TH;
 }
 
+/* 8.4: the frequency the factory way (0x0800ED9C): moved by the radio's crystal trim from its calibration (memory
+   chip 0xF216, 0-16, 8 = none; read at start-up by chx_init), 0.5 ppm a step, from the table at 0x08016578. */
+static uint8_t xt_x;                               /* the trim XOR 8, so that 0 (a fresh start) means 8 */
+#define xt_i (xt_x ^ 8u)
+static void rf_freq(uint32_t f)
+{
+    uint32_t r, d = xt_i > 8u ? xt_i - 8u : 8u - xt_i;
+    d = udiv(f * d * 5u, 10000000u, &r);
+    f = xt_i > 8u ? f + d : f - d;
+    rf_write(0x38, f & 0xFFFFu);
+    rf_write(0x39, f >> 16);
+}
+
 /* What the factory receive set-up (0x0800E2E8) writes, in its order. */
 static void rf_tune(void)
 {
@@ -1133,8 +1161,7 @@ static void rf_tune(void)
     rf_write(0x37, 0x9F1F);
     rf_write(0x48, 0xB000u | (40u << 4) | (aud_lv == 1u ? 5u : aud_lv == 2u ? 15u : 9u));   /* receive level (8.0h: was 15 always) */
     rf_write(0x30, 0x0000);
-    rf_write(0x38, f & 0xFFFFu);
-    rf_write(0x39, f >> 16);
+    rf_freq(f);
     rf_write(0x43, rxm >= 2u && rxm != 3u ? 0x4048u : 0x3028u);  /* narrow receive filter for NFM and USB (the factory's two values) */
     sq_set(f);
     if (rx_dcs()) {                               /* DCS squelch (7.4): the chip is told which code to look for;
@@ -1213,6 +1240,10 @@ static void rf_start(void)
             rf_write(rf_init_seq[i], ((uint32_t)rf_init_seq[i + 1] << 8) | rf_init_seq[i + 2]);
     }
     am_on = 2;                                     /* 8.0h: the first rf_tune() writes the FM audio filters (0x2B etc.) */
+#ifdef WX4819
+    if (rf_read(0) == 0x4819u)                     /* NOAA test (issue #3): the older chip's gain control held at its top step */
+        rf_write(0x7E, 0xB03Eu);
+#endif
     rf_write(0x47, 0x6042);                       /* audio muted until the squelch opens */
 }
 
@@ -1248,8 +1279,7 @@ static void tx_start(void)
     R32(GPIOC + BRR) = RX_A | RX_B | TX_A | TX_B;
     rf_write(0x37, 0x9D1F);
     rf_write(0x30, 0x0000);
-    rf_write(0x38, f & 0xFFFFu);
-    rf_write(0x39, f >> 16);
+    rf_freq(f);
     rf_write(0x43, 0x3028);
     rf_write(0x30, rf_read(0x30) | 4u);
     rf_write(0x51, 0x0000);
@@ -1654,7 +1684,7 @@ static void draw_status(void)
         ln_str(0, "FM RADIO");
     else if (mode == M_CH) {
         ln_str(0, "CH");
-        ln_num(3, chans[ch].num, 3, '0');
+        ln_num(3, CH(ch).num, 3, '0');
         ln[6] = 0;
     } else {
         ln_str(0, "VFO");
@@ -1674,10 +1704,13 @@ static void draw_status(void)
 /* The saved channel on (or within 1.25 kHz of) frequency f, plus one; 0 if none. GMRS beats FRS. */
 static uint32_t chan_at(uint32_t f)
 {
-    uint32_t hit = 0;
+    uint32_t hit = 0, q = udiv(f, 125, &hit);
+    hit = 0;
     for (uint32_t i = 0; i < NCHAN; i++) {
-        uint32_t d = chans[i].f > f ? chans[i].f - f : f - chans[i].f;
-        if (d < 125u && (!hit || chans[i].name[0] == 'G'))
+        if (chx_n && (uint16_t)(CHX_KEY[i] - q + 1u) > 2u)    /* not within one key: cannot be within 1.25 kHz */
+            continue;
+        uint32_t d = CH(i).f > f ? CH(i).f - f : f - CH(i).f;
+        if (d < 125u && (!hit || CH(i).name[0] == 'G'))
             hit = i + 1u;
     }
     return hit;
@@ -1725,14 +1758,14 @@ static void draw_name(void)
     } else if (nentry)
         ln_str(0, "Type frequency");
     else if (mode == M_CH) {
-        ln_str(0, chans[ch].name);                 /* the channel's name, in the accent colour as before */
+        ln_str(0, CH(ch).name);                 /* the channel's name, in the accent colour as before */
     }
     else if (mode == M_VFO) {
         uint32_t c = chan_at(freq);
         if (rp_f && rp_f == freq)                  /* a repeater of the list: its call sign */
             ln_str(0, rp_name);
         else if (c)
-            ln_str(0, chans[c - 1u].name);
+            ln_str(0, CH(c - 1u).name);
         else
         {
             ln_str(0, "VFO ");
@@ -1742,7 +1775,7 @@ static void draw_name(void)
     } else if (fmw_open) {                         /* FM paused: who is talking on the other side */
         uint32_t c = other.mode == M_CH ? other.ch + 1u : chan_at(other.freq);
         ln_str(0, ab ? "A: " : "B: ");
-        ln_str(3, c ? chans[c - 1u].name : "VFO");
+        ln_str(3, c ? CH(c - 1u).name : "VFO");
         color = C_GREEN;
     } else
         ln_str(0, "FM broadcast");
@@ -1831,7 +1864,7 @@ static void draw_info(void)
         if (mode == M_CH && sk_get(ch) && !ch_shift(ch))
             ln_str(3, "skip");
         if (mode == M_CH) {
-            const Chan *c = &chans[ch];
+            const Chan *c = &CH(ch);
             int32_t sh = ch_shift(ch);
             if (sh)                                 /* repeater shift in MHz */
                 of_short(3, sh);
@@ -1976,7 +2009,7 @@ static void draw_rx(void)
 /* The other side, small, at the bottom: "B 146.520 2M CALL". */
 static void draw_other(void)
 {
-    uint32_t r, f = other.mode == M_CH ? chans[other.ch].f : other.freq, mhz;
+    uint32_t r, f = other.mode == M_CH ? CH(other.ch).f : other.freq, mhz;
     if (in_menu)
         return;
     rcard(6, 204, 228, 72, C_TILE);
@@ -1986,10 +2019,10 @@ static void draw_other(void)
     ln_num(0, mhz, 3, ' ');
     ln[3] = '.';
     ln_num(4, udiv(r, 100, &r), 3, '0');
-    ln_str(9, other.mode == M_CH ? chans[other.ch].name : "VFO");
+    ln_str(9, other.mode == M_CH ? CH(other.ch).name : "VFO");
     ln[18] = 0;
     text(&F_MED, 18, 227, ln, C_TEXT, C_TILE);
-    text(&F_S8, 18, 252, other.mode == M_CH && chans[other.ch].tone ? "FM  TONE" : "FM", C_DIM, C_TILE);
+    text(&F_S8, 18, 252, other.mode == M_CH && CH(other.ch).tone ? "FM  TONE" : "FM", C_DIM, C_TILE);
 }
 
 static void draw_gps_home(void);
@@ -2016,7 +2049,7 @@ static void retune(void)
         fm_tune();
     } else {
         if (mode == M_CH)
-            freq = chans[ch].f;
+            freq = CH(ch).f;
         else
             rp_match();                            /* VFO: a repeater of the list here? its shift, tone and call */
         rf_tune();
@@ -2030,10 +2063,10 @@ static void retune(void)
    in Settings > Scan (All, Ham = 2 m and 70 cm, GMRS = 462/467 MHz, Air = 108-137 MHz, Other = the rest). */
 static uint32_t scan_pass(uint32_t i)
 {
-    uint32_t f = chans[i].f;
+    uint32_t f = CH(i).f;
     uint32_t ham = (f >= 14400000u && f <= 14800000u) || (f >= 22200000u && f <= 22500000u) || (f >= 42000000u && f <= 45000000u);
     uint32_t gm = f >= 46200000u && f <= 46800000u, air = f >= 10800000u && f < 13700000u;
-    if ((chans[i].flags & CH_SKIP) || sk_get(i))
+    if ((CH(i).flags & CH_SKIP) || sk_get(i))
         return 1;
     return scan_grp == 1u ? !ham : scan_grp == 2u ? !gm : scan_grp == 3u ? !air : scan_grp == 4u ? ham || gm || air : 0;
 }
@@ -2086,7 +2119,7 @@ static void set_mode(uint32_t m)
         fm_on();
     else {
         if (m == M_CH)
-            freq = chans[ch].f;
+            freq = CH(ch).f;
         rf_tune();
     }
     draw_all();
@@ -2231,7 +2264,7 @@ static void set_load(void)
     mode = (w[2] & 15u) == M_VFO ? M_VFO : M_CH;
     other.mode = ((w[2] >> 4) & 15u) == M_VFO ? M_VFO : M_CH;
     if (mode == M_CH)
-        freq = chans[ch].f;
+        freq = CH(ch).f;
     for (uint32_t i = 0; i < SET_WORDS; i++)
         set_saved[i] = w[i];
 }
@@ -2414,8 +2447,7 @@ static void hunt_update(void)
 static void rf_hop(uint32_t f)                     /* quick retune for the sweep: frequency only */
 {
     rf_write(0x30, 0x0000);
-    rf_write(0x38, f & 0xFFFFu);
-    rf_write(0x39, f >> 16);
+    rf_freq(f);
     rf_write(0x30, 0x0200);
     rf_write(0x30, 0xBFF1);
     R32(GPIOC + BRR) = RX_A | RX_B | TX_A | TX_B;
@@ -2560,7 +2592,7 @@ static void sm_ray(uint32_t a, uint32_t r0, uint32_t r1, uint32_t color, uint32_
 static void sm_title(void)
 {
     uint32_t c = mode == M_CH ? ch + 1u : chan_at(freq), k = 0, r, m;
-    const char *nm = mode == M_FM ? "FM radio" : c ? chans[c - 1u].name : "VFO";
+    const char *nm = mode == M_FM ? "FM radio" : c ? CH(c - 1u).name : "VFO";
     ln_clear(26);
     for (uint32_t i = 0; nm[i] && i < 10u; i++)
         ln[k++] = nm[i];
@@ -2858,8 +2890,8 @@ static void menu_row(uint32_t i)
     }
     case MI_CLOSE:
         if (prio && prio <= NCHAN) {   /* first 7 letters */
-            for (n = 0; n < 7u && chans[prio - 1u].name[n]; n++)
-                num[n] = chans[prio - 1u].name[n];
+            for (n = 0; n < 7u && CH(prio - 1u).name[n]; n++)
+                num[n] = CH(prio - 1u).name[n];
             n = 0;
             v = num;
         } else
@@ -3033,7 +3065,6 @@ static void menu_move(uint32_t down)
 }
 
 static void xf_backup(void);
-static void vc_load(void);
 static void of_put(uint32_t i, uint32_t v);
 static uint32_t tt_v, tt_n;
 static void menu_change(uint32_t more)
@@ -3311,7 +3342,7 @@ static void of_draw_val(void)
 {
     char b[8];
     uint32_t f = freq + (uint32_t)of_now();
-    uint32_t ok = tx_band_ok(f) && !(of_i < OF_VFO && (chans[of_i].flags & CH_NOTX));
+    uint32_t ok = tx_band_ok(f) && !(of_i < OF_VFO && (CH(of_i).flags & CH_NOTX));
     of_fmt(b, of_now());
     lcd_rect(20, 96, 200, 30, C_TILE);
     text_c(&F_MED, 98, b, of_typed ? C_TEXT : C_ACCENT, C_TILE);
@@ -3327,8 +3358,8 @@ static void of_draw(void)
     if (of_i < OF_VFO) {
         ln_clear(7);
         ln_str(0, "CH ");
-        ln_num(3, chans[of_i].num, 3, '0');
-        ln_str(7, chans[of_i].name);
+        ln_num(3, CH(of_i).num, 3, '0');
+        ln_str(7, CH(of_i).name);
     } else {
         ln_clear(3);
         ln_str(0, of_get(of_i, 1) == 1 ? "VFO  auto (band plan)" : of_i == OF_VFO ? "VFO  VHF" : "VFO  UHF");
@@ -3346,6 +3377,8 @@ static void of_open(void)
 {
     uint32_t r, m = mode == M_FM ? before_fm : mode;
     int32_t s;
+    if (m == M_CH && ch >= OF_VFO)                 /* 8.4: past channel 200 the shift comes from the list */
+        return;
     scanning = 0;
     of_from = in_menu;
     of_i = m == M_CH ? ch : OF_VFO + (freq >= 30000000u);   /* the VFO keeps one for VHF and one for UHF */
@@ -5992,14 +6025,9 @@ __attribute__((unused)) static void vc_report(void)
    answers 06 (done) or 15 + a reason. Commands: H hello (answer 06 + identity + status), E erase the 4 KB
    sector at addr, W write up to 256 bytes inside one page (then read back and compared), Q finished.
    Only the free areas listed below can be erased or written: the radio's own data is never touched. */
-static const uint32_t vc_free[4][2] = { { 0x010000u, 0x090000u }, { 0x0EF000u, 0x100000u }, { 0x126000u, 0x130000u }, { 0x167000u, 0x200000u } };
-
-static uint32_t vc_allowed(uint32_t a, uint32_t n)
+static uint32_t vc_allowed(uint32_t a, uint32_t n)   /* 8.4: only the channel list's 64 KB can be written */
 {
-    for (uint32_t i = 0; i < 4; i++)
-        if (a >= vc_free[i][0] && a + n <= vc_free[i][1])
-            return 1;
-    return 0;
+    return a >= CHX_BASE && a + n <= CHX_BASE + 0x10000u;
 }
 
 static uint32_t xf_status(void)
@@ -6042,13 +6070,13 @@ static int32_t ser_get(uint32_t ms)
     return -1;
 }
 
-__attribute__((unused)) static void vc_load(void)
+static void chx_load(void)                          /* 8.4: Tools > Load channels */
 {
-    static uint8_t buf[264];
-    uint32_t written = 0, frames = 0, r;
-    tool_bar("LOAD VOICE");
-    hint(6, 60, "Open the voice page on the PC,");
-    hint(6, 77, "click Load voice, and wait.");
+    uint8_t *buf = (uint8_t *)0x20003400u;          /* spare memory (the update routine's page buffer) */
+    uint32_t written = 0, frames = 0, r, woke = xf_wake();
+    tool_bar("LOAD CHANNELS");
+    hint(6, 60, "Open wavexradio.com/channels,");
+    hint(6, 77, "then click Send to radio.");
     hint(6, 94, "Keep the cable plugged in.");
     hint(6, 290, "back: stop");
     R32(GPIOA + 0x24) = (R32(GPIOA + 0x24) & ~(0xFu << 8)) | (1u << 8);    /* PA10: the cable's data in */
@@ -6137,7 +6165,7 @@ __attribute__((unused)) static void vc_load(void)
             if ((++frames & 31u) == 0) {
                 ln_clear(21);
                 ln_num(0, written >> 10, 5, ' ');
-                ln_str(6, "KB written");
+                ln_str(6, "KB received");
                 text(&F_MED, 6, 140, ln, C_GREEN, C_BG);
             }
         } else {
@@ -6146,12 +6174,16 @@ __attribute__((unused)) static void vc_load(void)
         }
     }
     R32(GPIOA + 0x00) &= ~(3u << 20);                               /* PA10 back to the talk button */
-    vc_check();
+    if (woke)
+        hw_release();
+    chx_init();
+    if (ch >= NCHAN)
+        ch = 0;
     ln_clear(21);
-    ln_str(0, vc_n ? "Voice ready:" : "No voice loaded");
-    if (vc_n)
-        ln_num(13, vc_n, 4, ' ');
-    text(&F_MED, 6, 180, ln, vc_n ? C_GREEN : C_RED, C_BG);
+    ln_str(0, chx_n ? "Channels:" : "Built-in list");
+    if (chx_n)
+        ln_num(10, chx_n, 4, ' ');
+    text(&F_MED, 6, 180, ln, chx_n ? C_GREEN : C_DIM, C_BG);
     hint(6, 210, "Press a key.");
     while (scan() != K_NONE)
         delay_ms(16);
@@ -6261,7 +6293,7 @@ static void t_draw_comp(void)                      /* the typing pill and the ro
 static void t_frame(void)                          /* header: back, the round picture with initials, the name */
 {
     uint32_t c = mode == M_CH ? ch + 1u : chan_at(freq), k = 0, r, mhz;
-    const char *nm = c ? chans[c - 1u].name : "VFO";
+    const char *nm = c ? CH(c - 1u).name : "VFO";
     char ini[3], b[24];
     lcd_clear();
     status_top(s_level());
@@ -6858,9 +6890,9 @@ static void bt_status(void)                        /* S;hz;name;S units;open;tx;
     if (mode == M_FM)
         puts_("FM radio");
     else if (mode == M_CH)
-        puts_(chans[ch].name);
+        puts_(CH(ch).name);
     else if ((c = chan_at(freq)) != 0)
-        puts_(chans[c - 1u].name);
+        puts_(CH(c - 1u).name);
     else
         puts_("VFO");
     put(';');
@@ -7188,9 +7220,9 @@ static void bt_cmd(void)
             bt_line('E', "RR", 2);
     } else if (c == 'G' && btl[1] >= '0' && btl[1] <= '9') {   /* G<n>: channel n of the list (from 0) */
         uint32_t n = bt_num(1);
-        if (n < NCHAN && chans[n].f)
+        if (n < NCHAN && CH(n).f)
             bt_go_home();
-        if (in_menu == SCR_HOME && n < NCHAN && chans[n].f) {
+        if (in_menu == SCR_HOME && n < NCHAN && CH(n).f) {
             if (t_armed)
                 t_close();
             ch = n;
@@ -7215,19 +7247,19 @@ static void bt_cmd(void)
     } else if (c == 'C') {                         /* C<n>: the channel list, 5 at a time from n */
         uint32_t n = bt_num(1), sent = 0;
         for (; n < NCHAN && sent < 5u; n++) {
-            if (!chans[n].f)
+            if (!CH(n).f)
                 continue;
             puts_("c;");                           /* c;index;number;hz;name;flags */
             bt_dec(n);
             put(';');
-            bt_dec(chans[n].num);
+            bt_dec(CH(n).num);
             put(';');
-            bt_dec(chans[n].f * 10u);
+            bt_dec(CH(n).f * 10u);
             put(';');
-            for (uint32_t j = 0; j < sizeof chans[n].name && chans[n].name[j]; j++)
-                put((uint8_t)chans[n].name[j]);
+            for (uint32_t j = 0; j < sizeof CH(n).name && CH(n).name[j]; j++)
+                put((uint8_t)CH(n).name[j]);
             put(';');
-            bt_dec(chans[n].flags);
+            bt_dec(CH(n).flags);
             eol();
             sent++;
         }
@@ -8558,6 +8590,8 @@ static void sk_put(uint32_t i, uint32_t on)
 {
     volatile const uint16_t *pg = (volatile const uint16_t *)OF_PAGE;
     uint32_t w = pg[511] == OF_MAGIC ? pg[SK_WORD + (i >> 4)] : 0xFFFFu;
+    if (i >= 208u)                                 /* 8.4: marks for the first 208 channels only */
+        return;
     of_put(SK_WORD + (i >> 4), on ? w & ~(1u << (i & 15u)) : w | (1u << (i & 15u)));
 }
 
@@ -8802,6 +8836,46 @@ static uint32_t xf_wake(void)                       /* 1 if this call woke the m
     xf_dead = 0;
     xf_init();
     return 1;
+}
+
+/* 8.4: the channel list in the memory chip (see CHX_BASE) */
+static void chx_init(void)
+{
+    uint32_t h[2], woke = xf_wake(), n;
+    xf_read(0xF216u, (uint8_t *)h, 1);              /* the crystal trim (see rf_freq) */
+    if ((uint8_t)h[0] <= 16u && !xf_dead)
+        xt_x = (uint8_t)(h[0] ^ 8u);
+    xf_read(CHX_BASE, (uint8_t *)h, 8);
+    n = h[0] == 0x42584843u && h[1] >= 1u && h[1] <= CHX_MAX && !xf_dead ? h[1] : 0;
+    for (uint32_t i = 0; i < n; i++) {             /* the frequency keys: 4 bytes of each channel */
+        uint32_t f;
+        xf_read(CHX_BASE + 16u + i * 28u, (uint8_t *)&f, 4);
+        CHX_KEY[i] = (uint16_t)udiv(f, 125, &h[0]);
+    }
+    for (uint32_t k = 0; k < 5u; k++)
+        CHX_TAG[k] = 0;
+    if (woke)
+        hw_release();
+    chx_n = xf_dead ? 0 : (uint16_t)n;
+}
+static const Chan *chp(uint32_t i)
+{
+    uint32_t b, k, woke;
+    if (!chx_n)
+        return &chtab()->c[i < CH_MAX ? i : 0];
+    if (i >= chx_n)
+        i = 0;
+    b = (i >> 4) + 1u;
+    for (k = 0; k < 4u; k++)
+        if (CHX_TAG[k] == b)
+            return &CHX_BLK[k * 16u + (i & 15u)];
+    k = CHX_TAG[4]++ & 3u;
+    woke = xf_wake();
+    xf_read(CHX_BASE + 16u + (b - 1u) * 448u, (uint8_t *)&CHX_BLK[k * 16u], 448);
+    if (woke)
+        hw_release();
+    CHX_TAG[k] = (uint16_t)b;
+    return &CHX_BLK[k * 16u + (i & 15u)];
 }
 
 /* Heard log: every signal that held the squelch open for a second or more, kept in the memory chip: 64 KB at
@@ -9113,14 +9187,14 @@ static void chk_send(void)
 }
 
 /* The TOOLS app: a list. */
-#define TL_N 5u
+#define TL_N 6u
 static void tl_draw(void)
 {
-    static const char *const nm[TL_N] = { "Heard log", "Morse", "Antenna test", "Registers", "Radio check" };
+    static const char *const nm[TL_N] = { "Heard log", "Morse", "Antenna test", "Registers", "Radio check", "Load channels" };
     for (uint32_t i = 0; i < TL_N; i++) {
-        uint32_t y = 60u + i * 52u, bg = i == tl_i ? C_BLUE : C_TILE;
-        rcard(16, y, 208, 44, bg);
-        text(&F_MED, 30, y + 11u, nm[i], C_TEXT, bg);
+        uint32_t y = 56u + i * 44u, bg = i == tl_i ? C_BLUE : C_TILE;
+        rcard(16, y, 208, 38, bg);
+        text(&F_MED, 30, y + 8u, nm[i], C_TEXT, bg);
     }
 }
 static void tl_open(void)
@@ -9143,7 +9217,11 @@ static void tl_key(uint32_t k)
         else if (tl_i == 1) cw_open();
         else if (tl_i == 2) sm_open();
         else if (tl_i == 3) rg2_open();
-        else chk_open();
+        else if (tl_i == 4) chk_open();
+        else {
+            chx_load();
+            tl_open();
+        }
     }
 }
 
@@ -9273,7 +9351,7 @@ static void on_key(uint32_t k)
                     fm = e;
             } else if (mode == M_CH) {
                 for (uint32_t i = 0; i < NCHAN; i++)
-                    if (chans[i].num == e)
+                    if (CH(i).num == e)
                         ch = i;
                 draw_status();
             } else if (wide_rx ? (e >= 14000u && (e < 660000u || (e >= 894000u && e < 1850000u))) : (e >= 100000u && e < 600000u)) {
@@ -9345,7 +9423,7 @@ static void on_key(uint32_t k)
 /* Signal strength, squelch and scanning: called every 20 ms outside FM broadcast. */
 static uint32_t other_freq(void)
 {
-    return other.mode == M_CH ? chans[other.ch].f : other.freq;
+    return other.mode == M_CH ? CH(other.ch).f : other.freq;
 }
 
 /* FM watch: while FM broadcast plays, the radio chip listens on the side shown below the FM card (its
@@ -9656,9 +9734,10 @@ void main_c(void)
     step_i = 2;
     fm = 949;
     mode = M_CH;
-    for (ch = 0; ch + 1 < NCHAN && chans[ch].f != 16255000u; ch++)     /* start on the weather channel if the list has it */
+    chx_init();                                   /* 8.4: a channel list in the memory chip, if one was loaded */
+    for (ch = 0; ch + 1 < NCHAN && CH(ch).f != 16255000u; ch++)     /* start on the weather channel if the list has it */
         ;
-    freq = chans[ch].f;
+    freq = CH(ch).f;
     other.mode = M_VFO;                           /* side B starts as a VFO on 146.520 */
     other.freq = 14652000u;
     tz12 = 12;                                    /* UTC until set otherwise (Settings > Zone) */

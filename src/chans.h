@@ -3,7 +3,7 @@ typedef struct { uint32_t f; int32_t shift; uint16_t num, dcs; uint8_t tone, fla
 #define CH_SKIP 1u
 #define CH_NOTX 2u
 #define CH_DCS 4u
-#define CH_MAX 200u
+#define CH_MAX 128u
 /* The loader page finds this table by its first word ("CHTB") and can replace the list before loading. */
 typedef struct { uint32_t magic, n; Chan c[CH_MAX]; } ChTab;
 static const ChTab chtab_ = { 0x42544843u, 42, {
