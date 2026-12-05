@@ -33,6 +33,20 @@ What WaveX knows about the radio, found by reading what the factory program does
 - Blocks are stored at `0x08001000 + n×1024`. Blocks 0, 1 and the last two are sent plain; in between, block n%3 == 1 is XORed with `KDHT` and n%3 == 2 with `RBGI` (bytes `00`, `FF`, the key byte and key^`FF` are left as they are).
 - The loader starts the program only if the first word (initial stack pointer) looks like a RAM address: `(word & 0x2FFE0000) == 0x20000000`.
 
+## Memory chip
+
+- A second flash chip (SPI NOR) on SPI1: PA5 clock, PA6 MISO, PA7 MOSI, PA8 select (low = selected), mode 3. 2 MB on the radio this was worked out on (ID `C4 60 15`); TOOLS → Radio check reports the ID.
+- What the factory keeps there, from one radio's backup (other production runs may differ): settings, channels and calibration below `0x010000` (calibration records at `0xA020`, the crystal trim byte at `0xF216`), fonts and voice data between `0x020000` and `0x0EF000`, the boot picture (240 × 320, RGB565) at `0x100000`, the voice table at `0x130000`.
+- **Crystal trim (8.4):** the byte at `0xF216` (0–16, 8 = none, 0.5 ppm a step) is applied to every frequency WaveX writes, as the factory program does.
+- **Channel list (8.4):** `0x1F0000`–`0x1FFFFF`. A 16-byte head (`CHXB`, the channel count as a 32-bit little-endian number, 8 spare bytes), then one 28-byte record per channel: the `Chan` structure in [`src/chans.h`](../src/chans.h) (frequency in 10 Hz units, offset, number, DCS code, tone index, flags, 12-byte name) plus 2 spare bytes. A valid head with 1–1000 channels makes this list replace the one built into the program. This is the only part of the chip WaveX writes.
+
+### Loading channels over the cable (TOOLS → Load channels)
+
+- 115200 8N1 on the programming cable. A frame is `5A A5`, a command letter, a 3-byte address, a 2-byte length, the data, and CRC-16/XMODEM over command…data; address, length and CRC are sent high byte first.
+- `H` hello: answers `06`, the chip's three ID bytes and its status byte. `E` erases the 4 KB sector at the address. `W` writes up to 256 bytes inside one 256-byte page; the radio reads them back and compares. `Q` finishes: the radio takes up the new list and leaves the loader.
+- Answers: `06` done, or `15` and a reason: `C` bad CRC, `A` address not allowed (outside the channel list), `T` the chip did not finish in time, `V` the read-back differs.
+- [wavexradio.com/channels](https://wavexradio.com/channels) writes the head last, so a transfer that stops half-way leaves the radio on its built-in list.
+
 ## Screen
 
 - 240 × 320 portrait, ST7789-type controller, 8-bit parallel bus.
