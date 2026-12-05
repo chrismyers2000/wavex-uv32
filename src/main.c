@@ -745,7 +745,7 @@ static inline const ChTab *chtab(void)
    holds none: the flash page finds the table by its first word ("RPTB") and writes in the list the user
    picks there (a coordinator's CSV with latitude and longitude), like the channel list. */
 typedef struct { uint32_t f; int32_t shift, lat, lon; uint8_t tone, flags; char name[6]; } Rptr;
-#define RP_MAX 320u
+#define RP_MAX 280u          /* 8.3: 280 (was 320): room for the build choices and the radio check */
 typedef struct { uint32_t magic, n; Rptr r[RP_MAX]; } RpTab;
 static const RpTab rptab_ = { 0x42545052u, 0, { { 0, 0, 0, 0, 0, 0, "" } } };
 static inline const RpTab *rptab(void)
@@ -755,6 +755,18 @@ static inline const RpTab *rptab(void)
     return p;
 }
 #define RP_N (rptab()->n > RP_MAX ? RP_MAX : rptab()->n)
+/* 8.3 build choices, written in by the flash page (found by its first word "WXCF"), like the lists above:
+   hide = apps left off the app screen (bit n = app n), flags bit 0 = listen only, locked (no transmit). */
+typedef struct { uint32_t magic, hide, flags, spare; } WxCfg;
+static const WxCfg wxcfg_ = { 0x46435857u, 0, 0, 0 };
+static inline const WxCfg *wxcfg(void)
+{
+    const WxCfg *p = &wxcfg_;
+    __asm__ volatile("" : "+r"(p));
+    return p;
+}
+#define RX_LOCK (wxcfg()->flags & 1u)
+#define FW_VER "8.3"
 #define NCHAN (chtab()->n > CH_MAX ? CH_MAX : chtab()->n)
 static const uint16_t steps[] = { 500, 625, 1250, 2500, 10000 };  /* 5, 6.25, 12.5, 25, 100 kHz in 10 Hz units */
 static const char step_name[5][9] = { "5 kHz", "6.25 kHz", "12.5 kHz", "25 kHz", "100 kHz" };
@@ -945,6 +957,8 @@ static uint32_t tx_band_ok(uint32_t f)
     uint32_t r;
     if ((f >= 14400000u && f <= 14800000u) || (f >= 22200000u && f <= 22500000u) || (f >= 42000000u && f <= 45000000u))
         return 1;                                  /* 8.0h: 1.25 m (222-225) added, experimental */
+    if ((wxcfg()->flags & 2u) && ((f >= 13600000u && f <= 17400000u) || (f >= 22000000u && f <= 26000000u) || (f >= 40000000u && f <= 52000000u)))
+        return 1;                                  /* 8.3: the factory's own range, only in builds whose owner chose it */
     if (f >= 46255000u && f <= 46272500u) {
         udiv(f - 46255000u, 1250, &r);
         return r == 0;
@@ -957,7 +971,7 @@ static uint32_t tx_band_ok(uint32_t f)
 }
 static uint32_t tx_ok(void)
 {
-    if (tx_off || mode == M_FM || (mode == M_CH && (chans[ch].flags & CH_NOTX)))
+    if (tx_off || RX_LOCK || mode == M_FM || (mode == M_CH && (chans[ch].flags & CH_NOTX)))
         return 0;
     return tx_band_ok(tx_freq());
 }
@@ -2198,7 +2212,7 @@ static void set_load(void)
     }
     if ((w[3] & 0xFFFu) < NCHAN) ch = w[3] & 0xFFFu;
     ap_fi = (uint8_t)((w[3] >> 12) & 7u);
-    tx_off = (uint8_t)(w[3] >> 15);
+    tx_off = (uint8_t)((w[3] >> 15) | RX_LOCK);
     if ((w[4] & 0xFFu) < NCHAN) other.ch = w[4] & 0xFFu;
     busy_lock = (w[4] >> 8) & 1u;
     tail_on = (w[4] >> 9) & 1u;
@@ -2304,7 +2318,7 @@ static void set_tick(void)
 
 static void ab_switch(void);
 /* ---- tools: signal hunter and spectrum ----------------------------------------------------------- */
-enum { SCR_HOME, SCR_MENU, SCR_HUNT, SCR_SPEC, SCR_APPS, SCR_GPS, SCR_RANGE, SCR_FLAP, SCR_WPT, SCR_SNAKE, SCR_TEXT, SCR_TET, SCR_DTMF, SCR_PAC, SCR_SAT, SCR_APRS, SCR_SMTR, SCR_OFFS, SCR_RPT, SCR_HW, SCR_FC, SCR_CLK, SCR_TOOLS, SCR_LOG, SCR_CW, SCR_REG };   /* values of in_menu: which screen is up */
+enum { SCR_HOME, SCR_MENU, SCR_HUNT, SCR_SPEC, SCR_APPS, SCR_GPS, SCR_RANGE, SCR_FLAP, SCR_WPT, SCR_SNAKE, SCR_TEXT, SCR_TET, SCR_DTMF, SCR_PAC, SCR_SAT, SCR_APRS, SCR_SMTR, SCR_OFFS, SCR_RPT, SCR_HW, SCR_FC, SCR_CLK, SCR_TOOLS, SCR_LOG, SCR_CW, SCR_REG, SCR_CHK };   /* values of in_menu: which screen is up */
 static void set_mode(uint32_t m);
 static void home_draw(void);
 static void move(uint32_t up);
@@ -2828,7 +2842,7 @@ static void menu_row(uint32_t i)
     case MI_BUSY:  v = busy_lock ? "On" : "Off"; break;
     case MI_TAIL:  v = tail_on ? "On" : "Off"; break;
     case MI_WIDE:  v = wide_rx ? "On" : "Off"; break;
-    case MI_TXOFF: v = tx_off ? "Off" : "On"; break;
+    case MI_TXOFF: v = RX_LOCK ? "Locked" : tx_off ? "Off" : (wxcfg()->flags & 2u) ? "Wide" : "On"; break;
     case MI_AUDIO: { static const char *const an[3] = { "Normal", "Low", "High" }; v = an[aud_lv < 3u ? aud_lv : 0]; break; }
     case MI_VOX:   if (vox_lv) { num[0] = (char)('0' + vox_lv); v = num; } else v = "Off"; break;
     case MI_ROGER: v = roger == 2u ? "MDC" : roger ? "Beep" : "Off"; break;
@@ -2989,7 +3003,7 @@ static void menu_draw(void)
     status_top(0);
     text_c(&F_MED, 26, "Settings", C_TEXT, C_BG);
     rcard(16, MENU_Y, 208, MENU_ROWS * MENU_H, C_TILE);
-    text_c(&F_S8, 300, "UV-32 fw 8.2", C_DIM, C_BG);
+    text_c(&F_S8, 300, "WaveX " FW_VER "  wavexradio.com", C_DIM, C_BG);
     for (uint32_t i = 0; i < MI_COUNT; i++)
         menu_row(i);
 }
@@ -3144,7 +3158,7 @@ static void menu_change(uint32_t more)
             freq = 14652000u;                      /* back inside the normal range: 146.520 */
         break;
     case MI_TXOFF:                                 /* 8.2: Off = the radio never transmits (listen only) */
-        tx_off ^= 1u;
+        tx_off = (uint8_t)((tx_off ^ 1u) | RX_LOCK);
         break;
     case MI_AUDIO:                                 /* receive audio level: the volume knob gets more room on Low */
         aud_lv = (uint8_t)(more ? (aud_lv < 2u ? aud_lv + 1u : 0) : (aud_lv ? aud_lv - 1u : 2u));
@@ -7124,7 +7138,7 @@ static void bt_cmd(void)
             bt_page_draw();
     }
     if (c == '?')
-        bt_line('#', "UV32 fw 8.1", 99);
+        bt_line('#', "UV32 fw " FW_VER, 99);
     else if (c == 'S')
         bt_status();
     else if (c == 'N') {                           /* N<name>: what the computer sees this module called */
@@ -7238,7 +7252,7 @@ static void bt_tick(void)
                 status_top(mode == M_FM ? 0 : s_level());
             else if (in_menu == SCR_MENU)
                 menu_draw();
-            bt_line('#', "UV32 fw 8.1 Bluetooth", 99);
+            bt_line('#', "UV32 fw " FW_VER " Bluetooth", 99);
         }
     } else
         deb = 0;
@@ -7998,8 +8012,22 @@ static void draw_icon(uint32_t i, uint32_t x, uint32_t y, uint32_t fg, uint32_t 
    app_i is a position: < NG on the grid (order[] gives the app), NG + k is dock slot k. */
 #include "icons36.h"
 #define APG 9u
-#define NG 20u
-static const uint8_t order[NG] = { 1, 2, 3, 21, 18, 17, 6, 5, 19, 20, 16, 10, 14, 12, 9, 11, 15, 22, 23, 24 };   /* page 2: the games first */   /* page 2: the games first */
+static const uint8_t order0[20] = { 1, 2, 3, 21, 18, 17, 6, 5, 19, 20, 16, 10, 14, 12, 9, 11, 15, 22, 23, 24 };   /* page 2: the games first */
+/* 8.3: the grid holds only the apps the build keeps (no copy in memory: there is no room left there). */
+static uint32_t vis(uint32_t i)                    /* app at visible place i (i = 20: the count) */
+{
+    uint32_t h = wxcfg()->hide, n = 0;
+    if ((h & 0x1FFDE6Eu) == 0x1FFDE6Eu)             /* every grid app hidden: TOOLS stays */
+        h &= ~(1u << 24);
+    for (uint32_t k = 0; k < 20u; k++)
+        if (!((h >> order0[k]) & 1u)) {
+            if (n == i)
+                return order0[k];
+            n++;
+        }
+    return n;
+}
+#define NG vis(20)
 static const uint8_t dock[4] = { 0, 13, 7, 8 };
 static uint32_t app_pg;
 static uint32_t app_page(uint32_t i)
@@ -8009,7 +8037,7 @@ static uint32_t app_page(uint32_t i)
 }
 static uint32_t app_of(uint32_t i)
 {
-    return i >= NG ? dock[i - NG] : order[i];
+    return i >= NG ? dock[i - NG] : vis(i);
 }
 static uint32_t bg_at(uint32_t y)
 {
@@ -8173,7 +8201,7 @@ static void apps_key(uint32_t k)
     } else if (k == K_DOWN)                        /* 8.2: down from the dock: the next page (wraps) */
         apps_pick((page + 1u) * APG < NG ? (page + 1u) * APG : 0);
     else if (k == K_UP && app_i < NG && app_i < page * APG + 3u)  /* 8.2: up from the top row: the page before (wraps) */
-        apps_pick(page ? (page - 1u) * APG : (NG - 1u) / APG * APG);
+        apps_pick(page ? (page - 1u) * APG : app_page(NG - 1u) * APG);
     else if (k == K_UP) {
         if (app_i >= NG) {
             uint32_t c = app_i - NG > 2u ? 2u : app_i - NG, t = page * APG + 6u + c;
@@ -9050,11 +9078,45 @@ static void rg2_key(uint32_t k)
     }
 }
 
+/* 8.3 Radio check: the hardware report goes out over the cable once a second, for wavexradio.com/check. */
+static void chk_open(void)
+{
+    in_menu = SCR_CHK;
+    lcd_clear();
+    status_top(0);
+    text_c(&F_MED, 26, "Radio check", C_TEXT, C_BG);
+    text_c(&F_S8, 100, "Plug in the cable, then open", C_TEXT, C_BG);
+    text_c(&F_MED, 134, "wavexradio.com/check", C_ACCENT, C_BG);
+    text_c(&F_S8, 166, "and click Check my radio.", C_TEXT, C_BG);
+    text_c(&F_S8, 284, bt_link ? "Turn Bluetooth off first" : "Sending. Back to stop.", C_DIM, C_BG);
+}
+static void chk_send(void)
+{
+    if (bt_link)
+        return;
+    puts_("#wx fw=" FW_VER " rf=");
+    put_hex(rf_read(0), 4);
+    puts_(" fm=");
+    puts_(fm_dev ? "22" : "60");
+    puts_(" flash=");
+    put_hex(xf_id(), 6);
+    puts_(" batt=");
+    bt_dec(batt);
+    puts_(" tx=");
+    puts_(RX_LOCK ? "locked" : tx_off ? "off" : (wxcfg()->flags & 2u) ? "wide" : "on");
+    puts_(" hide=");
+    put_hex(wxcfg()->hide, 8);
+    puts_(" gps=");
+    put(g_fix ? '1' : '0');
+    puts_(" end");
+    eol();
+}
+
 /* The TOOLS app: a list. */
-#define TL_N 4u
+#define TL_N 5u
 static void tl_draw(void)
 {
-    static const char *const nm[TL_N] = { "Heard log", "Morse", "Antenna test", "Registers" };
+    static const char *const nm[TL_N] = { "Heard log", "Morse", "Antenna test", "Registers", "Radio check" };
     for (uint32_t i = 0; i < TL_N; i++) {
         uint32_t y = 60u + i * 52u, bg = i == tl_i ? C_BLUE : C_TILE;
         rcard(16, y, 208, 44, bg);
@@ -9080,7 +9142,8 @@ static void tl_key(uint32_t k)
         if (tl_i == 0) hl_open();
         else if (tl_i == 1) cw_open();
         else if (tl_i == 2) sm_open();
-        else rg2_open();
+        else if (tl_i == 3) rg2_open();
+        else chk_open();
     }
 }
 
@@ -9381,7 +9444,7 @@ static void listen(void)
         want = 0;
     else if (hi >= opn)
         want = 1;
-    else if (lo >= 6u || (scanning && !is_open))
+    else if (lo >= (scanning ? 6u : 15u) || (scanning && !is_open))   /* 8.3: about 0.3 s of hang, so a fluttering signal stays open */
         want = hi >= opn;
     if (text_hush) {
         text_hush--;
@@ -9584,7 +9647,7 @@ void main_c(void)
     R32(GPIOF + BSRR) = FM_SDA | FM_SCL;
     make_output(GPIOF, 4);
     make_output(GPIOF, 5);
-    say("uv32 fw 8.1");
+    say("uv32 fw " FW_VER);
     lcd_init();
     lcd_clear();
     boot_show();                                  /* stays up until the home screen is drawn */
@@ -9674,6 +9737,8 @@ void main_c(void)
             }
         }
 
+        if (in_menu == SCR_CHK && (tick & 511u) == 3u)   /* 8.3: the radio check, about once a second */
+            chk_send();
         if ((tick & 7u) == 0) {                   /* keys every 16 ms */
             /* The talk button shares its pin with the cable's data line, so it must read low for
                three looks in a row (48 ms) before it counts. */
