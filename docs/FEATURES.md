@@ -1,6 +1,6 @@
 # WaveX features
 
-Everything WaveX adds to the Baofeng UV-32, as of firmware 8.1.
+Everything WaveX adds to the Baofeng UV-32, as of firmware 8.2.
 
 ## Radio
 
@@ -19,6 +19,12 @@ Everything WaveX adds to the Baofeng UV-32, as of firmware 8.1.
 - **Battery saver** (Settings → Saver, off at first): after ten quiet seconds the receiver naps between short looks.
 - **Weather alert** (Settings → WX alert, experimental): checks the strongest NOAA weather channel for the alert tone every few quiet seconds.
 - **Activity log.** The last places a signal was heard are kept.
+
+## New in 8.2
+
+- **FM radio on older UV-32s** (no FCC ID on the label): the FM chip is found at either address.
+- **Settings → TX: Off**: listen only; the talk button and the jack's talk line are ignored.
+- **FM radio signal bars**, **app menu that wraps** (Up from the top row: page before; Down from the dock: next page), **VOR ident** fix.
 
 ## New in 8.1
 
