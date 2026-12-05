@@ -1,6 +1,6 @@
 # WaveX features
 
-Everything WaveX adds to the Baofeng UV-32, as of firmware 8.2.
+Everything WaveX adds to the Baofeng UV-32, as of firmware 8.3. Website: [wavexradio.com](https://wavexradio.com).
 
 ## Radio
 
@@ -19,6 +19,14 @@ Everything WaveX adds to the Baofeng UV-32, as of firmware 8.2.
 - **Battery saver** (Settings → Saver, off at first): after ten quiet seconds the receiver naps between short looks.
 - **Weather alert** (Settings → WX alert, experimental): checks the strongest NOAA weather channel for the alert tone every few quiet seconds.
 - **Activity log.** The last places a signal was heard are kept.
+
+## New in 8.3
+
+- **Build your radio** at [wavexradio.com/build](https://wavexradio.com/build): presets Full, Ham (no games), Listen-only and Lite, or tick apps one by one. The flasher writes the choices into the firmware ("WXCF" block); hidden apps are left off the app screen, RADIO / TEXT / GPS / SETUP stay in the dock.
+- **Transmit choice** in the build: ham bands and GMRS (default), listen only (locked; Settings → TX shows "Locked"), or the radio's factory transmit range after a disclaimer (136–174, 220–260, 400–520 MHz; Settings → TX shows "Wide").
+- **Radio check** (TOOLS → Radio check): a hardware report over the cable once a second, read by [wavexradio.com/check](https://wavexradio.com/check).
+- **Squelch hang time**: about 0.3 s, so fluttering signals stay open.
+- Repeater list up to 280.
 
 ## New in 8.2
 
