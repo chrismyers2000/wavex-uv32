@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Add an opt-in, receive-only POCSAG app. Build with `WX_PAGER=1 sh src/build.sh`. The pager build omits Tetris to fit flash.
+- Pager setup provides a single frequency, 512/1200/2400 baud, alphanumeric/numeric/tone-only decoding, bit order, polarity and eight editable RIC aliases. The app alerts on incoming pages and keeps six in session memory.
+- Pager mode uses the receiver exclusively until you exit. Settings, alias edits and history are session data.
+
 ## 8.5
 - **My radio: the website talks to the radio.** Plug in the programming cable, leave the radio on its home screen and open [wavexradio.com/radio](https://wavexradio.com/radio): the radio opens the link by itself, no menu needed. It also works over Bluetooth (Chrome or Edge on Android, Windows, a Mac or a Chromebook). The page shows what is on the radio, reads the channel list back into the editor, downloads the Heard log as a spreadsheet file and saves a backup of the memory chip. What is sent this way stays on the radio through firmware updates.
 - **Studio** ([wavexradio.com/studio](https://wavexradio.com/studio)): your own start-up picture, all 18 colours of the screen (with ready-made themes), your own start-up tune, roger beep and message chime, your call sign and a second line on the start-up screen, what the two side buttons do (pressed and held), and a reminder to say your call sign every 10 or 15 minutes. A look can be shared as a link. On the radio it is Settings → Colour → Studio. What you send stays on the radio through firmware updates; to go back to the normal WaveX look, open [wavexradio.com/radio](https://wavexradio.com/radio) and use **Remove → Studio**.
