@@ -1,5 +1,34 @@
 # Changelog
 
+## 8.5
+- **My radio: the website talks to the radio.** Plug in the programming cable, leave the radio on its home screen and open [wavexradio.com/radio](https://wavexradio.com/radio): the radio opens the link by itself, no menu needed. It also works over Bluetooth (Chrome or Edge on Android, Windows, a Mac or a Chromebook). The page shows what is on the radio, reads the channel list back into the editor, downloads the Heard log as a spreadsheet file and saves a backup of the memory chip. What is sent this way stays on the radio through firmware updates.
+- **Studio** ([wavexradio.com/studio](https://wavexradio.com/studio)): your own start-up picture, all 18 colours of the screen (with ready-made themes), your own start-up tune, roger beep and message chime, your call sign and a second line on the start-up screen, what the two side buttons do (pressed and held), and a reminder to say your call sign every 10 or 15 minutes. A look can be shared as a link. On the radio it is Settings → Colour → Studio. What you send stays on the radio through firmware updates; to go back to the normal WaveX look, open [wavexradio.com/radio](https://wavexradio.com/radio) and use **Remove → Studio**.
+- **Repeaters without reflashing:** [wavexradio.com/repeaters](https://wavexradio.com/repeaters) sends up to 4000 repeaters (was 280) to the radio's memory chip.
+- **Satellite passes without reflashing:** [wavexradio.com/satellites](https://wavexradio.com/satellites) works out the passes over you (up to 890 passes of up to 16 satellites) and sends them. **FM satellite uplink:** during a pass of a satellite that has an uplink, the talk button in SAT transmits on the uplink with its tone. Uplink and downlink are both corrected for Doppler.
+- **Channels on the radio:** hold the lower side button for the channel menu: find a channel by typing its name, save the VFO as a channel, rename, delete, put it in a zone, show one zone only. 15 zones, named in the channel editor. Each channel can have its own receive mode and power (the Mode and Power columns of a CHIRP export are read).
+- **Copy a radio:** in COUNTER, OK on a steady reading tunes the VFO to the radio keyed up next to you. Its tone or code follows from auto detect, and the radio offers to save it as a channel.
+- **Find my group:** in TEXT, OK with nothing typed sends your GPS position. A radio that receives it shows how far away you are and in which direction (the coordinates, if it has no position of its own).
+- **Beta builds:** when a test build is open, the flasher page says so and links to it.
+- **Microphone:** louder by default, and **Settings → Mic** sets it from 1 (quiet) to 5 (loudest). New radios start at 4.
+- **Tail cut** (Settings, was "Tail"): when On, a short 55 Hz turn-off tone goes out as you let go, so radios with tail elimination (STE, such as a Quansheng) shut without the noise burst. With CTCSS or DCS it sends the matching turn-off code. Off by default.
+- **Receive:** when a strong signal ends, the speaker shuts at once instead of after 0.3 s of hang, so the other radio's noise burst is mostly cut off. Weak, fluttering signals keep the hang.
+- **FM radio:** FM watch is Off by default, which makes FM broadcast sound cleaner (turn it On in Settings to have calls on your channel interrupt the music). Tuning takes three digits when the first is 8 or 9: **9 2 5** is 92.5, **1 0 1 5** is 101.5.
+- **TX starts On after every flash.** Settings → TX → Off still holds until the next flash.
+- Settings are saved as soon as you leave the Settings screen (thanks to lalcaraz), and two seconds after a change otherwise (was five).
+- **P1 held:** dual watch on and off. **P2 held:** transmit power low, mid, high.
+- COUNTER on 70 cm switches the receive path while it looks, and gives the radio back its set-up when closed.
+- Pac-Man is back.
+- Everything from 8.4c: both radio chips (4819 and 4829) set up as found, the chip set up again if it loses its set-up, and COUNTER reading correctly.
+- The flasher no longer loads repeater lists and satellite passes with the firmware, and Setup → Memory backup is gone: the website does both, without a reflash.
+- The link with the website and the layout of the memory chip are described in [docs/HARDWARE.md](docs/HARDWARE.md).
+
+## 8.4c
+- **Both radio chips.** UV-32s have one of two radio chips (TOOLS → Registers, line 00: 4819 or 4829). 8.4c sets up the one it finds; 4819 radios now hear properly. Settings → Chip can switch a 4819 radio back to the 8.4 set-up.
+- If the radio chip ever loses its set-up, WaveX notices and sets it up again.
+- COUNTER no longer reads about half of all frequencies 327.68 kHz low.
+- The flasher page could write a repeater list saved by an older page over the radio chip's set-up, which left some radios silent. A saved list can no longer do that.
+- Pac-Man was left out of 8.4c to make room.
+
 ## 8.4
 - **1000 channels.** Lists longer than the firmware can hold now live in the radio's memory chip: up to 990 of your own plus the 10 built-in weather and satellite channels. Import a CHIRP export or a repeater directory CSV at [wavexradio.com/channels](https://wavexradio.com/channels), open **OK → TOOLS → Load channels** on the radio and click **Send to radio**. No reflash; every block is read back and checked. "Go back to the built-in list" on the same page removes it again.
 - The list built into the firmware now holds 128 channels (the flasher fits 118 of yours plus the 10 built in), to make room. Longer lists go through Send to radio.

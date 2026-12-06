@@ -9,15 +9,15 @@
 Flash it from your browser. No software to install. The factory loader is never touched.
 
 [![Build](../../actions/workflows/build.yml/badge.svg)](../../actions/workflows/build.yml)
-![Version](https://img.shields.io/badge/firmware-8.4-2EB7FF)
-![Size](https://img.shields.io/badge/size-120%20of%20120%20KB-orange)
+![Version](https://img.shields.io/badge/firmware-8.5-2EB7FF)
+![Size](https://img.shields.io/badge/size-116%20of%20120%20KB-orange)
 ![MCU](https://img.shields.io/badge/MCU-Cortex--M0%20FT32F072-blue)
 ![License](https://img.shields.io/badge/license-GPL--3.0-green)
 ![Views](https://komarev.com/ghpvc/?username=uv32-wavex-wavex-uv32&label=views&color=8a2be2)
 [![Discord](https://img.shields.io/badge/Discord-join%20the%20chat-5865F2?logo=discord&logoColor=white)](https://wavexradio.com/discord)
 [![Ko-fi](https://img.shields.io/badge/Ko--fi-buy%20us%20a%20coffee-FF5E5B?logo=ko-fi&logoColor=white)](https://ko-fi.com/wavexradio)
 
-**[🌐 wavexradio.com](https://wavexradio.com)** · **[⚡ Flash it now](https://uv32-wavex.github.io/wavex-uv32/)** · **[🛠 Build your radio](https://wavexradio.com/build)** · **[🔵 Bluetooth Link app](https://uv32-wavex.github.io/wavex-uv32/link.html)** · **[📖 Features](docs/FEATURES.md)** · **[🛠 Hardware notes](docs/HARDWARE.md)** · **[📺 YouTube](https://www.youtube.com/@WaveX-Radio)**
+**[🌐 wavexradio.com](https://wavexradio.com)** · **[⚡ Flash it now](https://uv32-wavex.github.io/wavex-uv32/)** · **[🛠 Build your radio](https://wavexradio.com/build)** · **[🔌 My radio](https://wavexradio.com/radio)** · **[🎨 Studio](https://wavexradio.com/studio)** · **[🔵 Bluetooth Link app](https://uv32-wavex.github.io/wavex-uv32/link.html)** · **[📖 Features](docs/FEATURES.md)** · **[🛠 Hardware notes](docs/HARDWARE.md)** · **[📺 YouTube](https://www.youtube.com/@WaveX-Radio)**
 
 **[▶ Watch the 2-minute video tour](https://www.youtube.com/watch?v=F-BQIUgBTlg)** · **[🎮 Try it in your browser](https://wavexradio.com/try)** · **[🩺 Radio check](https://wavexradio.com/check)** · **[💬 Discord](https://wavexradio.com/discord)** · **[☕ Support](https://ko-fi.com/wavexradio)**
 
@@ -41,12 +41,15 @@ The UV-32 has a big colour screen, GPS, Bluetooth, an FM broadcast chip and a ca
 | | |
 |---|---|
 | 🤫 **Squelch like the stock radio** | The radio chip decides from the signal *and* the noise, with the factory's own thresholds for each band. Level 1–3 stays quiet everywhere and the meter does not dance on noise. The older strength-only squelch is one setting away. |
-| 📡 **Nearest repeaters** | REPEAT lists the five repeaters closest to you by GPS, with offset, tone, distance and direction. OK tunes it in with offset and tone set. Load any repeater list that has coordinates from the flasher page. |
+| 📡 **Nearest repeaters** | REPEAT lists the five repeaters closest to you by GPS, with offset, tone, distance and direction. OK tunes it in with offset and tone set. Send any repeater list that has coordinates from [wavexradio.com/repeaters](https://wavexradio.com/repeaters): up to 4000, no reflash. |
 | 🔁 **Repeaters, done right** | Hold **#** and type any offset (600, 5000, 1600 kHz…). Each channel keeps its own. On VFO the offset follows the band plan automatically (2 m ±600 kHz, 70 cm +5 MHz). **Hold Back** for reverse. |
 | 🎵 **Auto tone** | While you hear a repeater, WaveX reads the CTCSS tone it sends and uses it when you transmit. Shown as `A100.0` on screen. |
 | 📻 **FM watch** | Listen to FM radio; when someone talks on your other side (A/B), the music pauses, you hear them, and the music comes back when they stop. |
 | 💬 **TEXT** | Short messages radio-to-radio using the radio chip's built-in data modem, with delivery ticks, chat bubbles and a chime. |
-| 🛰 **Satellites** | The web page works out a week of passes for your location; the radio counts down, points you, and follows Doppler. |
+| 🛰 **Satellites** | [wavexradio.com/satellites](https://wavexradio.com/satellites) works out the passes for your location and sends them; the radio counts down, points you, follows Doppler, and transmits on the FM satellites' uplink with the right tone. |
+| 🔌 **My radio** | Plug in the cable and open [wavexradio.com/radio](https://wavexradio.com/radio): the radio answers by itself. Channels (up to 1000, with zones), repeaters, satellite passes, the Heard log and a backup, all without reflashing. Also over Bluetooth from a phone. |
+| 🎨 **Studio** | Your own start-up picture, every colour of the screen, your own start-up tune and roger beep, your call sign on the start-up screen, and what the side buttons do: [wavexradio.com/studio](https://wavexradio.com/studio). |
+| 🧭 **Find my group** | One key sends your GPS position as a TEXT; the other radios show how far and which way. |
 | 📍 **GPS, APRS, waypoints** | Position, speed, compass, US time zones with daylight saving, six saved waypoints with distance and direction, and an APRS position beacon (144.390 or your region's frequency). |
 | 📈 **Spectrum scope, signal hunter, range scanner** | See activity across a band, hunt a transmitter by signal strength, sweep a band and list what was found. |
 | 🔵 **Bluetooth + PC app** | Live S-meter, frequency and status on your PC, remote keypad, channel list, send and receive texts, and **firmware updates over Bluetooth**. Runs in Chrome; nothing to install. |
@@ -69,9 +72,9 @@ You need: a UV-32, its USB programming cable (Kenwood-style two-pin, CH340), and
 3. Tick the box under the warning (there is no way back to the original firmware), click **Start** and pick the port named **USB-SERIAL CH340**. The page puts the radio in update mode by itself; no buttons to hold. It takes about 15 seconds.
 4. When the radio shows a frequency, click **Done** and unplug the cable (the speaker stays silent while the cable is in).
 
-**Big channel lists (8.4):** up to 1000 channels. Import a CHIRP export or a repeater directory CSV at [wavexradio.com/channels](https://wavexradio.com/channels), then on the radio open **OK → TOOLS → Load channels** and click **Send to radio**. The list goes into the radio's memory chip in seconds, without reflashing.
+**After flashing, the rest is on the website (8.5):** leave the cable in and the radio on its home screen, and open [wavexradio.com/radio](https://wavexradio.com/radio). Channel lists of up to 1000 (import a CHIRP export or a repeater directory CSV at [wavexradio.com/channels](https://wavexradio.com/channels)), repeaters, satellite passes and Studio go into the radio's memory chip in seconds, without reflashing, and stay there through firmware updates.
 
-Optional on the same page: load your own channel list (up to 118) from a **CHIRP CSV export**, a repeater list for the REPEAT app, and satellite passes for your location.
+Optional on the flasher page: your build (which apps, transmit choice) and your own channel list (up to 118) from a **CHIRP CSV export**.
 
 **Already on WaveX 6.3 or newer?** Update without the cable: open the [Link app](https://uv32-wavex.github.io/wavex-uv32/link.html), connect over Bluetooth, go to **Update** and pick the new `index.html` or `.bin`. Coming from 6.8, your squelch level is set to 2 once, because the new squelch uses the stock radio's scale (Settings → Sq switches back to the old one).
 
@@ -89,7 +92,7 @@ Optional on the same page: load your own channel list (up to 118) from a **CHIRP
 | **hold Back** | reverse: listen on the repeater's input |
 | OK | apps |
 | Top side button | FM broadcast on/off |
-| Lower side button | channels ⇄ VFO |
+| Lower side button | channels ⇄ VFO · **hold** the channel menu (find, save, rename, zones) |
 
 ## Build from source
 
@@ -100,7 +103,7 @@ python3 gen_chans.py                 # only if you edited channels.csv
 sh build.sh                          # -> wavex-uv32.bin
 ```
 
-The build is reproducible: with clang 18 (the one in Ubuntu 24.04), `src/` builds byte-for-byte into `firmware/wavex-uv32-8.4.bin`. GitHub Actions builds every push and compares the result with that file.
+The build is reproducible: with clang 18 (the one in Ubuntu 24.04), `src/` builds byte-for-byte into `firmware/wavex-uv32-8.5.bin`. GitHub Actions builds every push and compares the result with that file.
 
 How it fits: plain C, no libraries, no hardware divide (Cortex-M0), `clang -Oz`, linked at `0x08001000` behind the factory loader. Every radio-chip register sequence was worked out by reading what the factory program writes; see **[docs/HARDWARE.md](docs/HARDWARE.md)**.
 
@@ -108,7 +111,7 @@ How it fits: plain C, no libraries, no hardware divide (Cortex-M0), `clang -Oz`,
 
 | | |
 |---|---|
-| ✅ Confirmed on a real radio | Receive, screen, keys, both squelch types and the meter, scan, transmit, FM broadcast, GPS, TEXT between radios, speech, Bluetooth link (9600 baud) and the PC app, update over Bluetooth, the REPEAT list with a GPS fix, DCS receive and the MDC1200 roger (7.4), CTCSS/DCS pages, busy lock, tail, VOX, CLOCK, COUNTER, talk timer, 1750 Hz (8.0); 1.25 m transmit, USB, audio level, waterfall, Heard log, Morse (8.1); FM radio on older radios (8.2); a 243-channel list sent from the website and scanned (8.4) |
+| ✅ Confirmed on a real radio | Receive, screen, keys, both squelch types and the meter, scan, transmit, FM broadcast, GPS, TEXT between radios, speech, Bluetooth link (9600 baud) and the PC app, update over Bluetooth, the REPEAT list with a GPS fix, DCS receive and the MDC1200 roger (7.4), CTCSS/DCS pages, busy lock, tail, VOX, CLOCK, COUNTER, talk timer, 1750 Hz (8.0); 1.25 m transmit, USB, audio level, waterfall, Heard log, Morse (8.1); FM radio on older radios (8.2); a 243-channel list sent from the website and scanned (8.4); 8.5 on a 4829 radio: receive, transmit, Mic levels, Tail cut, FM radio, saving settings, P1/P2 holds, Studio picture and colours (kept through a reflash) |
 | 🧪 Tested in an emulator only (feedback welcome) | The new Low / Mid / High power values (not measured), battery saver, scan groups and skip, key lock, reverse, weather alert, air-band AM, tuning in a repeater from REPEAT, FM watch, typed/auto offsets, auto tone, NFM, MDC1200 caller ID, DTMF decoding, auto DCS; Wide RX, VOR ident, APRS region, antenna compare, DMR tag (8.1); TX off, FM radio bars, wrapping app menu (8.2); build choices, radio check (8.3); lists up to the full 1000 channels, crystal trim (8.4) |
 
 If you try something from the second row, please [open an issue](../../issues/new/choose) with what happened.
