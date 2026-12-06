@@ -21,7 +21,7 @@ What WaveX knows about the radio, found by reading what the factory program does
 | `0x20000000`–`0x20000FFF` | WaveX variables |
 | `0x20001000`–`0x2000100F` | Loader's interrupt jump table (tick, cable UART, GPS UART) |
 | below `0x20002000` | WaveX stack (grows down) |
-| `0x20002000`–`0x200037FF` | Bluetooth update routine and page buffers (only while updating) |
+| `0x20002000`–`0x200037FF` | Channel keys and block cache, record buffers for the memory chip, link and page buffers; the Bluetooth update routine while updating |
 
 ## Update loader (the "flash" protocol)
 
@@ -35,19 +35,46 @@ What WaveX knows about the radio, found by reading what the factory program does
 
 ## Memory chip
 
-- A second flash chip (SPI NOR) on SPI1: PA5 clock, PA6 MISO, PA7 MOSI, PA8 select (low = selected), mode 3. 2 MB on the radio this was worked out on (ID `C4 60 15`); TOOLS → Radio check reports the ID.
+- A second flash chip (SPI NOR) on SPI1: PA5 clock, PA6 MISO, PA7 MOSI, PA8 select (low = selected), mode 3. 2 MB on the radio this was worked out on (ID `C4 60 15`); TOOLS → Radio check and [wavexradio.com/radio](https://wavexradio.com/radio) report the ID.
 - What the factory keeps there, from one radio's backup (other production runs may differ): settings, channels and calibration below `0x010000` (calibration records at `0xA020`, the crystal trim byte at `0xF216`), fonts and voice data between `0x020000` and `0x0EF000`, the boot picture (240 × 320, RGB565) at `0x100000`, the voice table at `0x130000`.
 - **Crystal trim (8.4):** the byte at `0xF216` (0–16, 8 = none, 0.5 ppm a step) is applied to every frequency WaveX writes, as the factory program does.
-- **Channel list (8.4):** `0x1F0000`–`0x1FFFFF`. A 16-byte head (`CHXB`, the channel count as a 32-bit little-endian number, 8 spare bytes), then one 28-byte record per channel: the `Chan` structure in [`src/chans.h`](../src/chans.h) (frequency in 10 Hz units, offset, number, DCS code, tone index, flags, 12-byte name) plus 2 spare bytes. A valid head with 1–1000 channels makes this list replace the one built into the program.
+- **Channel list (8.4):** from `0x1F0000`. A 16-byte head (`CHXB`, the channel count as a 32-bit little-endian number, 8 spare bytes), then one 28-byte record per channel: the `Chan` structure in [`src/chans.h`](../src/chans.h) (frequency in 10 Hz units, offset, number, DCS code, tone index, flags, 12-byte name, and from 8.5 a zone byte and a mode/power byte). A valid head with 1–1000 channels makes this list replace the one built into the program. A record whose frequency is 0 is an empty place.
 - **Heard log (8.1):** `0x170000`–`0x17FFFF`, 4096 entries of 16 bytes (sequence number, seconds open, frequency, UTC time, signal strength); the oldest 4 KB sector is wiped when the log comes round to it.
-- The channel list and the Heard log are the only parts of the chip WaveX writes. The chip is kept in deep power-down and woken only for a read or a write: left awake, it stops the radio's power switch from working.
+- The chip is kept in deep power-down and woken only for a read or a write: left awake, it stops the radio's power switch from working.
 
-### Loading channels over the cable (TOOLS → Load channels)
+### What WaveX keeps in the chip (8.5)
 
-- 115200 8N1 on the programming cable. A frame is `5A A5`, a command letter, a 3-byte address, a 2-byte length, the data, and CRC-16/XMODEM over command…data; address, length and CRC are sent high byte first.
-- `H` hello: answers `06`, the chip's three ID bytes and its status byte. `E` erases the 4 KB sector at the address. `W` writes up to 256 bytes inside one 256-byte page; the radio reads them back and compares. `Q` finishes: the radio takes up the new list and leaves the loader.
-- Answers: `06` done, or `15` and a reason: `C` bad CRC, `A` address not allowed (outside the channel list), `T` the chip did not finish in time, `V` the read-back differs.
-- [wavexradio.com/channels](https://wavexradio.com/channels) writes the head last, so a transfer that stops half-way leaves the radio on its built-in list.
+Everything WaveX writes is in `0x170000`–`0x1FFFFF`, which was empty on the radio this was worked out on. Numbers are little-endian unless said otherwise.
+
+| Address | What |
+|---|---|
+| `0x170000` | Heard log (64 KB) |
+| `0x180000` | Start-up picture: 240 × 320 dots, 2 bytes each (RGB565, high byte first), row by row, no head: 153,600 bytes |
+| `0x1A6000` | Studio block (218 bytes, below) |
+| `0x1A8000` | Satellites and passes: head `SAXB`, when it was made (32-bit Unix time), number of passes (16-bit), number of satellites (16-bit), 4 spare; 16 satellite records of 24 bytes (name[8], downlink and uplink in 10 Hz units, tone index, 7 spare); from byte 400 one 36-byte record per pass (start as Unix time, seconds long, satellite, highest elevation, then 9 points along the pass: direction halved, elevation, and range rate in units of 60 m/s as a signed byte), 890 at most |
+| `0x1B0000` | Repeaters: head `RPXB`, count (32-bit), 8 spare; 24-byte records sorted by frequency (frequency and offset in 10 Hz units, latitude and longitude in 1/10000 minute of arc, tone index, flags, name[6]), 4000 at most |
+| `0x1EE000` | Spare sector for changing the channel list on the radio |
+| `0x1EF000` | Note for that change: `JRNL` and the address of the sector being replaced |
+| `0x1F0000` | Channel list (above), 1000 channels at most |
+| `0x1F8000` | Zone names: `WXZN`, then 15 names of 12 bytes |
+
+**Studio block** at `0x1A6000`: `WXST`; [4] version 1; [5] flags (1 own colours, 2 start-up picture, 4 call sign or second line); [6] ID reminder in minutes; [7], [8], [9] number of notes in the start-up tune (16 at most), roger beep (8) and message chime (8); [10]–[13] what the side buttons do (lower pressed, top pressed, lower held, top held; 0 = as always, below `0x40` an app, `0x80` lock, `0x81` reverse, `0x82` offset, `0x83` monitor, `0x84` next zone, `0x85` channel menu); `0x10` 18 colours (RGB565): background, top bar, cards, text, dim text, highlights, green, red, cyan, blue, yellow, empty meter, orange, purple, groups, top band, chosen row, accent; `0x34` call sign [12]; `0x40` second line [24]; `0x58` tune, `0x98` roger, `0xB8` chime, each note a frequency in Hz and a length in ms (16-bit each; 0 Hz is a pause); `0xD8` CRC-16/XMODEM of bytes 0 to `0xD7`. Colours whose text is about as bright as the background are not used.
+
+**Changing the channel list on the radio** rewrites one 4 KB sector at a time: the new sector is built in the spare one, the note is written, the real sector is wiped and filled from the spare, the note is wiped. A note found at start-up means the power went in the middle: the copy is done again.
+
+### The link with the website (8.4: TOOLS → Load channels; 8.5: by itself)
+
+- 115200 8N1 on the programming cable, or the same frames over Bluetooth (8.5). A frame is `5A A5`, a command letter, a 3-byte address, a 2-byte length, the data, and CRC-16/XMODEM over command…data; address, length and CRC are sent high byte first.
+- **Opening it (8.5):** on the cable, a run of at least 24 `FF` bytes makes a radio that is on its home screen (not transmitting, no Bluetooth link) open the link by itself; it closes again after about four seconds without a frame. TOOLS → Website link opens it by hand. Over Bluetooth, the command `L` opens it (see [BLUETOOTH.md](BLUETOOTH.md)). On 8.4 it is TOOLS → Load channels.
+- `H` hello: answers `06`, the chip's three ID bytes and its status byte.
+- `V` version (8.5): answers `06`, then 8, 5, what the build can do (bit 0 read, bit 1 Studio), the number of channels (16-bit, low byte first) and 2 spare bytes. 8.4 answers `15 F`.
+- `R` read (8.5): the data is the count (2 bytes, high byte first, 1 to 256). An address below `200000` reads the memory chip; `801000`–`81FFFF` reads the program and its saved pages. Answer: `06`, the bytes, their CRC-16 (high byte first).
+- `E` erases the 4 KB sector at the address. `W` writes up to 256 bytes inside one 256-byte page; the radio reads them back and compares.
+- `T` (8.5): choose the colour theme, data one byte 0 to 5 (5 = Studio).
+- `Q` finishes. The radio restarts if anything was changed (8.4: it takes up the new list and leaves the loader).
+- Answers: `06` done, or `15` and a reason: `C` bad CRC, `A` address not allowed, `T` the chip did not finish in time, `V` the read-back differs, `F` unknown command.
+- **What can be written:** 8.5 allows `E` and `W` only in `0x180000`–`0x1FFFFF` (8.4: only the channel list). The factory's data, the Heard log and the program cannot be written through the link.
+- The website writes a block's head last, so a transfer that stops half-way leaves no valid block. Before its first write to an area it reads the area's first bytes and asks before overwriting anything that is neither empty nor WaveX's own.
 
 ## Screen
 

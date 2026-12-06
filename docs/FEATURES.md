@@ -1,11 +1,12 @@
 # WaveX features
 
-Everything WaveX adds to the Baofeng UV-32, as of firmware 8.4. Website: [wavexradio.com](https://wavexradio.com).
+Everything WaveX adds to the Baofeng UV-32, as of firmware 8.5. Website: [wavexradio.com](https://wavexradio.com).
 
 ## Radio
 
 - **Two sides, A and B.** `*` swaps. Each side remembers channel or VFO and its frequency. The side you are not on is shown in the lower card.
-- **Channels and VFO.** Lower side button switches. Up to 1000 channels (8.4): the flasher loads up to 118 of your own from a CHIRP CSV export, and **Send to radio** at [wavexradio.com/channels](https://wavexradio.com/channels) puts up to 990 in the radio's memory chip. Typing a frequency in VFO that matches a saved channel jumps to it.
+- **Channels and VFO.** Lower side button switches. Up to 1000 channels: the flasher loads up to 118 of your own from a CHIRP CSV export, and **Send to radio** at [wavexradio.com/channels](https://wavexradio.com/channels) puts up to 990 in the radio's memory chip. Typing a frequency in VFO that matches a saved channel jumps to it.
+- **Channel menu (8.5).** Hold the lower side button: find a channel by typing its name on the keys, save the VFO as a channel, rename, delete, put the channel in one of 15 zones, show one zone only. Each channel can have its own receive mode and power.
 - **Frequency entry.** Type 6 digits (e.g. `146520`). Tuning steps 5, 6.25, 12.5, 25 and 100 kHz (Back on the home screen cycles the step).
 - **Receive modes.** Settings → Receive: **Auto** (AM in the air band 108–137 MHz with the factory's AM settings, FM elsewhere), **FM**, **NFM** (narrow receive filter), **AM**.
 - **Squelch 0–9** on P1/P2, **monitor**. **CTCSS** (50 standard tones) and **DCS** (104 standard codes): Settings → CTCSS and Settings → DCS each have Receive, Transmit, Ch squelch (channels listen for their own code) and Auto detect. Receive and transmit can differ; `#` turns a row off; digits type a value (885, 1000, 023).
@@ -19,6 +20,18 @@ Everything WaveX adds to the Baofeng UV-32, as of firmware 8.4. Website: [wavexr
 - **Battery saver** (Settings → Saver, off at first): after ten quiet seconds the receiver naps between short looks.
 - **Weather alert** (Settings → WX alert, experimental): checks the strongest NOAA weather channel for the alert tone every few quiet seconds.
 - **Activity log.** The last places a signal was heard are kept.
+
+## New in 8.5
+
+| | |
+|---|---|
+| 🔌 **My radio** | [wavexradio.com/radio](https://wavexradio.com/radio) talks to the radio over the cable (the radio opens the link by itself from its home screen) or Bluetooth: what is on it, the channel list read back into the editor, the Heard log as a spreadsheet file, a backup of the memory chip. |
+| 🎨 **Studio** | [wavexradio.com/studio](https://wavexradio.com/studio): your own start-up picture, all 18 screen colours, start-up tune, roger beep, message chime, call sign on the start-up screen, what the side buttons do, an ID reminder. Settings → Colour → Studio. |
+| 📡 **4000 repeaters** | Sent from [wavexradio.com/repeaters](https://wavexradio.com/repeaters) into the memory chip; no reflash. |
+| 🛰 **Satellite passes and uplink** | [wavexradio.com/satellites](https://wavexradio.com/satellites) sends up to 890 passes. On the FM satellites the talk button in SAT transmits on the uplink with its tone, Doppler corrected. |
+| 📚 **Channels on the radio** | Channel menu (hold the lower side button), 15 zones, a mode and power for each channel. |
+| 📋 **Copy a radio** | COUNTER: OK on a steady reading tunes the VFO to the radio keyed up next to you and offers to save it. |
+| 🧭 **Find my group** | TEXT: OK with nothing typed sends your GPS position; the others see distance and direction. |
 
 ## New in 8.4
 | | |
@@ -53,7 +66,7 @@ Everything WaveX adds to the Baofeng UV-32, as of firmware 8.4. Website: [wavexr
 - **Per channel.** Every channel keeps its own offset; `#` on the offset screen returns to the value from your channel list.
 - **VFO auto offset.** With nothing typed, the VFO follows the band plan: 2 m pairs ±600 kHz, 440–445 MHz +5 MHz. A typed VFO offset is kept separately for VHF and UHF.
 - **Reverse.** Hold Back on the home screen to listen on the repeater's input; hold it again to go back.
-- **Nearest repeaters (REPEAT).** With a repeater list loaded by the flasher page (any CSV with output and input frequency or offset, tone, call sign, latitude and longitude; up to 280 FM repeaters on 2 m and 70 cm), the app lists the five closest by GPS with offset, tone, distance and direction. P2 switches between all, 2 m and 70 cm; OK tunes it in on the VFO with offset and tone set. Typing a listed frequency on the VFO applies its offset and tone too.
+- **Nearest repeaters (REPEAT).** With a repeater list sent from [wavexradio.com/repeaters](https://wavexradio.com/repeaters) (any CSV with output and input frequency or offset, tone, call sign, latitude and longitude; up to 4000 FM repeaters on 2 m and 70 cm, kept in the memory chip), the app lists the five closest by GPS with offset, tone, distance and direction. P2 switches between all, 2 m and 70 cm; OK tunes it in on the VFO with offset and tone set. Typing a listed frequency on the VFO applies its offset and tone too.
 - **Auto tone.** While a repeater is heard, the CTCSS tone it sends is measured and matched to the 50 standard tones. When you transmit on that frequency and the channel has no tone of its own, that tone is sent. Shown as `A` + tone on the info line (`T` = a tone you set).
 
 ## FM broadcast
@@ -82,12 +95,12 @@ Everything WaveX adds to the Baofeng UV-32, as of firmware 8.4. Website: [wavexr
 | GPS | Position, altitude, speed, satellites, UTC and local time (US zones with automatic daylight saving). OK switches to a compass. |
 | COMPASS | Direction of travel from GPS (while moving). |
 | WAYPT | Six saved places with distance and direction from where you are. |
-| SAT | Satellite passes (loaded by the flasher page for your location): next passes, countdown, pointing, Doppler-corrected receive. |
+| SAT | Satellite passes (sent from wavexradio.com/satellites for your location): next passes, countdown, pointing, Doppler-corrected receive, and on the FM satellites transmit on the uplink with its tone. |
 | APRS | Sends your GPS position as an APRS beacon on 144.390 MHz. |
-| TEXT | Messages between radios with the radio chip's data modem: chat bubbles, delivery ticks, retries, new-message chime, optional spoken messages. |
+| TEXT | Messages between radios with the radio chip's data modem: chat bubbles, delivery ticks, retries, new-message chime, optional spoken messages. OK with nothing typed sends your position. |
 | DTMF | DTMF keypad; digits heard from other stations are shown too. |
 | CLOCK | Stopwatch, and a countdown timer that rings anywhere. |
-| COUNTER | Reads the frequency of a radio keyed up close by. |
+| COUNTER | Reads the frequency of a radio keyed up close by; OK copies it to the VFO. |
 | SMETER | Needle S-meter. |
 | PACMAN, TETRIS, SNAKE, FLAPPY | Games. |
 | SETUP | Settings. |
@@ -96,6 +109,7 @@ Everything WaveX adds to the Baofeng UV-32, as of firmware 8.4. Website: [wavexr
 
 - Settings → Bluetooth (first row): on/off, link status and speed, module name, and a live check of the module.
 - **[Link app](../link.html)** for Chrome on a PC: frequency, S-meter, battery, GPS and status live; remote keypad; channel list; jump to a channel; send and receive TEXT messages; rename the module.
+- **The website over Bluetooth (8.5):** channels, repeaters, satellite passes and Studio can be sent from wavexradio.com in Chrome on an Android phone or a laptop.
 - **Firmware update over Bluetooth** (Link app → Update). The update routine runs from RAM, erases the first page first and writes it last, and checks the whole image with CRC32, so a cut-off update leaves the radio waiting for the cable instead of half-running.
 - Protocol: [BLUETOOTH.md](BLUETOOTH.md).
 
@@ -103,5 +117,5 @@ Everything WaveX adds to the Baofeng UV-32, as of firmware 8.4. Website: [wavexr
 
 - iPhone-style cards and pills, 3×3 app launcher with a dock, status bar with clock, signal and battery.
 - Colour themes, normal or large text, backlight timer, spoken feedback (Settings → Speak).
-- Boot logo and jingle.
+- Boot logo and jingle, or your own picture, colours and sounds from Studio (8.5).
 - All settings saved to flash a few seconds after the last change.

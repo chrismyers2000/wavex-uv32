@@ -17,7 +17,7 @@ The UV-32's Bluetooth module is a BLE serial bridge. WaveX talks to it on the pr
 
 | Send | Reply / effect |
 |---|---|
-| `?` | `#UV32 fw 7.4 Bluetooth` |
+| `?` | `#UV32 fw 8.5 Bluetooth` (the version the radio runs) |
 | `S` | one status line (see below) |
 | `N<name>` | rename the module, `OK` |
 | `F<hz>` | tune the VFO to that frequency in Hz, `OK` / `ERR` |
@@ -26,6 +26,7 @@ The UV-32's Bluetooth module is a BLE serial bridge. WaveX talks to it on the pr
 | `G<index>` | go to channel (0-based), `OK` |
 | `C<start>` | channel list from `start`, 5 per page |
 | `U<len>,<crc32 hex>` | start a firmware update (see below) |
+| `L` | 8.5: open the link with the website, `OK`. From then on the radio speaks the binary frames described in [HARDWARE.md](HARDWARE.md) (hello, read, erase, write, finish) until the finish command or Back on the radio. Only from the home screen. |
 
 The radio also sends on its own:
 
