@@ -8,6 +8,10 @@
  */
 #include <stdint.h>
 
+#ifndef WX_PAGER
+#define WX_PAGER 0
+#endif
+
 #define R32(a) (*(volatile uint32_t *)(a))
 #define R16(a) (*(volatile uint16_t *)(a))
 
@@ -831,6 +835,11 @@ static const uint16_t steps[] = { 500, 625, 1250, 2500, 10000 };  /* 5, 6.25, 12
 static const char step_name[5][9] = { "5 kHz", "6.25 kHz", "12.5 kHz", "25 kHz", "100 kHz" };
 #define NSTEPS 5u
 
+#if WX_PAGER
+static uint32_t pager_active;
+#else
+#define pager_active 0u
+#endif
 static uint32_t mode, freq, ch, fm, sql, mon, rxm, step_i, scanning, is_open, rssi, ptt;
 static uint8_t ent_lead;                           /* 8.5: the first digit typed (FM: 8 or 9 = three digits) */
 static uint32_t entry, nentry, hi, lo, scan_hold, scan_wait, meter_level;
@@ -1067,7 +1076,7 @@ static uint32_t tx_band_ok(uint32_t f)
 }
 static uint32_t tx_ok(void)
 {
-    if (tx_off || RX_LOCK || mode == M_FM || (mode == M_CH && (CH(ch).flags & CH_NOTX)))
+    if (pager_active || tx_off || RX_LOCK || mode == M_FM || (mode == M_CH && (CH(ch).flags & CH_NOTX)))
         return 0;
     return tx_band_ok(tx_freq());
 }
@@ -1395,6 +1404,7 @@ static void t_bg_stop(void);
 static uint16_t tx_r40;                           /* 8.5: 0x40 as it was before talking */
 static void tx_start(void)
 {
+    if (pager_active) return;
     t_bg_stop();                                   /* background text listening off before talking */
     uint32_t f = tx_freq();
     if (ps_sleep) {                                /* the chip was napping (battery saver): up first */
@@ -2618,7 +2628,7 @@ static void set_flush(void)
 
 static void ab_switch(void);
 /* ---- tools: signal hunter and spectrum ----------------------------------------------------------- */
-enum { SCR_HOME, SCR_MENU, SCR_HUNT, SCR_SPEC, SCR_APPS, SCR_GPS, SCR_RANGE, SCR_FLAP, SCR_WPT, SCR_SNAKE, SCR_TEXT, SCR_TET, SCR_DTMF, SCR_PAC, SCR_SAT, SCR_APRS, SCR_SMTR, SCR_OFFS, SCR_RPT, SCR_HW, SCR_FC, SCR_CLK, SCR_TOOLS, SCR_LOG, SCR_CW, SCR_REG, SCR_CHK, SCR_CHM };   /* values of in_menu: which screen is up */
+enum { SCR_HOME, SCR_MENU, SCR_HUNT, SCR_SPEC, SCR_APPS, SCR_GPS, SCR_RANGE, SCR_FLAP, SCR_WPT, SCR_SNAKE, SCR_TEXT, SCR_TET, SCR_DTMF, SCR_PAC, SCR_SAT, SCR_APRS, SCR_SMTR, SCR_OFFS, SCR_RPT, SCR_HW, SCR_FC, SCR_CLK, SCR_TOOLS, SCR_LOG, SCR_CW, SCR_REG, SCR_CHK, SCR_CHM, SCR_PAGER };   /* values of in_menu: which screen is up */
 static void set_mode(uint32_t m);
 static void home_draw(void);
 static void move(uint32_t up);
@@ -5435,6 +5445,7 @@ static void fl_key(uint32_t k)
     }
 }
 
+#if !WX_PAGER
 /* ---- Tetris: 10 x 20 well of 13-pixel cells. P1/P2 or 4/6 move, Up/2/OK turn, Down/8 drop. ------------ */
 #define TR_X 10u
 #define TR_Y 32u
@@ -5609,6 +5620,8 @@ static void tr_key(uint32_t k)
         tr_fast = 1;
     tr_piece(1);
 }
+
+#endif
 
 /* ---- speech: a very small formant voice ------------------------------------------------------------
    Text is turned into phonemes with a short word list and letter rules, and each phoneme into sound:
@@ -8499,6 +8512,10 @@ static void ap_tick(void)
     }
 }
 
+#if WX_PAGER
+#include "pager_app.h"
+#endif
+
 /* ---- app launcher: two pages of tiles ------------------------------------------------------------- */
 static uint32_t app_i;
 #include "icons.h"
@@ -8507,6 +8524,9 @@ static const struct { char name[8]; uint16_t color; } apps[] = {           /* la
     {"FM", C_BLUE}, {"GPS", C_BLUE}, {"SETUP", C_DIM}, {"RANGE", C_PURP}, {"FLAPPY", C_GREEN}, {"WAYPT", C_GREEN},
     {"SNAKE", C_GREEN}, {"TEXT", C_PURP}, {"TETRIS", C_PURP}, {"DTMF", C_GREEN}, {"PACMAN", C_YEL},
     {"SAT", C_ORNG}, {"APRS", C_GREEN}, {"COMPASS", C_RED}, {"SMETER", C_YEL}, {"REPEAT", C_CYAN}, {"COUNTER", C_ORNG}, {"CLOCK", C_BLUE}, {"TOOLS", C_DIM}
+#if WX_PAGER
+    , {"PAGER", C_PURP}
+#endif
 };
 
 static void draw_icon(uint32_t i, uint32_t x, uint32_t y, uint32_t fg, uint32_t bg)
@@ -8528,14 +8548,24 @@ static void draw_icon(uint32_t i, uint32_t x, uint32_t y, uint32_t fg, uint32_t 
    app_i is a position: < NG on the grid (order[] gives the app), NG + k is dock slot k. */
 #include "icons36.h"
 #define APG 9u
-static const uint8_t order0[20] = { 1, 2, 3, 21, 18, 17, 6, 5, 19, 20, 16, 10, 14, 12, 9, 11, 15, 22, 23, 24 };   /* page 2: the games first */
+static const uint8_t order0[] = {
+    1, 2, 3, 21, 18, 17, 6, 5, 19, 20,
+#if WX_PAGER
+    25, /* Pager takes Tetris's place in this build. */
+#endif
+    16, 10,
+#if !WX_PAGER
+    14,
+#endif
+    12, 9, 11, 15, 22, 23, 24
+};
 /* 8.3: the grid holds only the apps the build keeps (no copy in memory: there is no room left there). */
-static uint32_t vis(uint32_t i)                    /* app at visible place i (i = 20: the count) */
+static uint32_t vis(uint32_t i)                    /* app at visible place i (i = array size: the count) */
 {
     uint32_t h = wxcfg()->hide, n = 0;
     if ((h & 0x1FFDE6Eu) == 0x1FFDE6Eu)             /* every grid app hidden: TOOLS stays */
         h &= ~(1u << 24);
-    for (uint32_t k = 0; k < 20u; k++)
+    for (uint32_t k = 0; k < sizeof order0; k++)
         if (!((h >> order0[k]) & 1u)) {
             if (n == i)
                 return order0[k];
@@ -8543,7 +8573,7 @@ static uint32_t vis(uint32_t i)                    /* app at visible place i (i 
         }
     return n;
 }
-#define NG vis(20)
+#define NG vis(sizeof order0)
 static const uint8_t dock[4] = { 0, 13, 7, 8 };
 static uint32_t app_pg;
 static uint32_t app_page(uint32_t i)
@@ -8561,6 +8591,14 @@ static uint32_t bg_at(uint32_t y)
 }
 static void draw_icon36(uint32_t i, uint32_t x, uint32_t y, uint32_t fg)
 {
+#if WX_PAGER
+    if (i == 25u) {
+        lcd_rect(x + 3u, y + 7u, 30, 22, fg);
+        lcd_rect(x + 6u, y + 10u, 24, 11, C_PURP);
+        lcd_rect(x + 20u, y + 24u, 8, 2, C_PURP);
+        return;
+    }
+#endif
     for (uint32_t row = 0; row < 36; row++) {
         uint32_t start = 0, on = 0;
         for (uint32_t c = 0; c <= 36; c++) {
@@ -8666,7 +8704,9 @@ static void apps_launch(uint32_t i)
     case 11: wp_open(); break;
     case 12: sn_open(); break;
     case 13: t_open(); break;
+#if !WX_PAGER
     case 14: tr_open(); break;
+#endif
     case 15: dt_open(); break;
     case 16: pm_open(); break;
     case 17: st_open(); break;
@@ -8677,6 +8717,9 @@ static void apps_launch(uint32_t i)
     case 22: fc_open(); break;
     case 23: ck_open(); break;
     case 24: tl_open(); break;
+#if WX_PAGER
+    case 25: pager_open(); break;
+#endif
     default: home_draw(); break;
     }
 }
@@ -10119,7 +10162,9 @@ static void on_key(uint32_t k)
         else if (in_menu == SCR_SNAKE) sn_key(k);
         else if (in_menu == SCR_PAC) pm_key(k);
         else if (in_menu == SCR_FLAP) fl_key(k);
+#if !WX_PAGER
         else if (in_menu == SCR_TET) tr_key(k);
+#endif
         else if (in_menu == SCR_DTMF) dt_key(k);
         else if (in_menu == SCR_SAT) st_key(k);
         else if (in_menu == SCR_APRS) ap_key(k);
@@ -10632,7 +10677,11 @@ void main_c(void)
     R32(GPIOF + BSRR) = FM_SDA | FM_SCL;
     make_output(GPIOF, 4);
     make_output(GPIOF, 5);
+#ifdef WX_PAGER_PREVIEW
+    say("uv32 fw " FW_VER " POCSAG preview");
+#else
     say("uv32 fw " FW_VER);
+#endif
     lcd_init();
     lcd_clear();
     sql = 3;
@@ -10710,6 +10759,12 @@ void main_c(void)
         uint32_t k;
         delay_ms(2);
         tick++;
+#if WX_PAGER
+        if (pager_active) {
+            pager_poll(tick);
+            continue;  /* Pager owns the receiver until Back restores the normal radio. */
+        }
+#endif
         ck_poll();
         dmr_step();
         if ((tick & 63u) == 0 && in_menu == SCR_CLK)
@@ -10945,8 +11000,10 @@ void main_c(void)
             pm_tick();
         if (in_menu == SCR_FLAP)
             fl_tick();
+#if !WX_PAGER
         if (in_menu == SCR_TET)
             tr_tick();
+#endif
         bt_tick();
         if (nb_left && !--nb_left && in_menu == SCR_HOME)
             home_draw();                           /* the message banner has had its time */
