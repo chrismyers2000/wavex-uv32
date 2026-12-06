@@ -837,7 +837,7 @@ static inline const WxCfg *wxcfg(void)
     return p;
 }
 #define RX_LOCK (wxcfg()->flags & 1u)
-#define FW_VER "8.5b"
+#define FW_VER "8.5c"
 static uint32_t ch_hide(uint32_t i);
 static void pal_load(void);
 static uint16_t crc16x(const uint8_t *p, uint32_t n);
@@ -997,7 +997,8 @@ static void gps_start(void);
 static void gps_stop(void);
 static struct { uint32_t mode, ch, freq; } other;   /* the side (A or B) that is not in use */
 static const uint16_t themes[] = { 0x2EB7, 0x262B, 0xFE62, 0xF7BE, 0x3C1E };
-#define NTHEME (5u + (stu_fl & 1u))                /* 8.5: a sixth, "Studio", when wavexradio.com/studio sent one */
+#define THEME_AU_LIGHT 6u
+#define NTHEME 7u                /* 8.5: a sixth, "Studio", when wavexradio.com/studio sent one */
 
 #define TXLED     (1u << 6)                       /* PC6: red lamp */
 #define TX_LIMIT  11250u                          /* key scans of 16 ms: 3 minutes */
@@ -1759,8 +1760,8 @@ static void fm_off(void)
 }
 
 /* ---- the screen ----------------------------------------------------------------------------- */
-#define Y_NAME  38u
-#define Y_FREQ  62u
+#define Y_NAME  (theme == THEME_AU_LIGHT ? 62u : 38u)   /* 8.5c: AU Light swaps the name and frequency lines (#11) */
+#define Y_FREQ  (theme == THEME_AU_LIGHT ? 38u : 62u)
 #define Y_CHIP  112u
 #define Y_METER 150u
 #define Y_INFO  172u
@@ -1802,11 +1803,13 @@ static uint32_t slen(const char *p)
 static void batt_icon(void)
 {
     uint32_t w = batt_bar();
-    lcd_rect(204, 5, 23, 12, C_TEXT);
-    lcd_rect(227, 8, 2, 6, C_TEXT);
-    lcd_rect(205, 6, 21, 10, C_BAR);
+    uint32_t x = theme == THEME_AU_LIGHT ? 148u : 204u;
+    uint32_t ink = theme == THEME_AU_LIGHT ? 0xFFFFu : C_TEXT;
+    lcd_rect(x, 5, 23, 12, ink);
+    lcd_rect(x + 23u, 8, 2, 6, ink);
+    lcd_rect(x + 1u, 6, 21, 10, C_BAR);
     if (batt)
-        lcd_rect(206, 7, w > 19u ? 19u : w, 8, w > 5u ? C_TEXT : C_RED);
+        lcd_rect(x + 2u, 7, w > 19u ? 19u : w, 8, w > 5u ? ink : C_RED);
 }
 
 static uint32_t g_fix;
@@ -1816,7 +1819,7 @@ static uint32_t s_level(void);
 static void draw_bars(uint32_t level)              /* four signal bars in the status bar */
 {
     for (uint32_t i = 0; i < 4; i++)
-        lcd_rect(180 + i * 5u, 13 - i * 2u, 3, 4 + i * 2u, level > i * 3u ? C_TEXT : C_SEG);
+        lcd_rect((theme == THEME_AU_LIGHT ? 124u : 180u) + i * 5u, 13 - i * 2u, 3, 4 + i * 2u, level > i * 3u ? (theme == THEME_AU_LIGHT ? 0xFFFFu : C_TEXT) : C_SEG);
 }
 
 static uint32_t bt_on, bt_link, nb_left;           /* Bluetooth setting / phone connected; message banner time */
@@ -1879,9 +1882,38 @@ static void bt_rune(uint32_t x, uint32_t y, uint32_t sc, uint32_t color)   /* th
             if (rune[r] & (64u >> c))
                 lcd_rect(x + c * sc, y + r * sc, sc, sc, color);
 }
+static void light_clock(void)
+{
+    char time[10];
+    local_time(time);
+    time[5] = 0;
+    lcd_rect(180, 0, 60, 22, C_BAR);
+    text(&F_S8, 192, 2, time[0] == '-' ? "--:--" : time, 0xFFFFu, C_BAR);
+}
+
+static void gps_status_pin(uint32_t x)
+{
+    static const uint8_t width[] = {4, 8, 10, 10, 10, 8, 6, 4, 2, 2};
+    uint32_t ink = !gps_on ? C_BAR : g_fix ? C_GREEN : (theme == THEME_AU_LIGHT ? 0xFFFFu : C_DIM);
+    for (uint32_t i = 0; i < sizeof width; i++)
+        lcd_rect(x + 5u - width[i] / 2u, 5u + i, width[i], 1, ink);
+    if (gps_on)
+        lcd_rect(x + 3u, 8, 4, 3, C_BAR);
+}
+
 static void status_top(uint32_t level)          /* time left; percent, signal, battery right */
 {
     char b[10];
+    if (theme == THEME_AU_LIGHT) {
+        lcd_rect(0, 0, WIDTH, 22, C_BAR);
+        gps_status_pin(88);
+        if (bt_on)
+            bt_rune(105, 5, 1, bt_link ? 0x5DFFu : 0xAD55u);
+        batt_icon();
+        draw_bars(level);
+        light_clock();
+        return;
+    }
     lcd_rect(144, 4, 9, 15, C_BAR);
     if (bt_on)
         bt_rune(145, 5, 1, bt_link ? C_BLUE : C_DIM);
@@ -1906,7 +1938,7 @@ static uint32_t pill(uint32_t x, const char *s, uint32_t c)
 {
     uint32_t w = slen(s) * 11u + 14u;
     rcard(x, Y_CHIP, w, 28, c);
-    text(&F_MED, x + 7u, Y_CHIP + 3u, s, C_TEXT, c);
+    text(&F_MED, x + 7u, Y_CHIP + 3u, s, theme == THEME_AU_LIGHT && c != C_GROUP ? 0xFFFFu : C_TEXT, c);
     return x + w + 6u;
 }
 
@@ -1916,14 +1948,8 @@ static void draw_status(void)
     if (in_menu || nb_left)
         return;
     status_top(mode == M_FM ? 0 : s_level());
-    {                                              /* GPS: a map pin, green with a fix, hidden with the GPS off */
-        static const uint8_t pw[10] = { 4, 8, 10, 10, 10, 8, 6, 4, 2, 2 };
-        uint32_t c = !gps_on ? C_BAR : g_fix ? C_GREEN : C_DIM;
-        for (uint32_t i = 0; i < 10; i++)
-            lcd_rect(160 + 5u - pw[i] / 2u, 5 + i, pw[i], 1, c);
-        if (gps_on)
-            lcd_rect(163, 8, 4, 3, C_BAR);
-    }
+    if (theme != THEME_AU_LIGHT)
+        gps_status_pin(160);
     /* the pills inside the card: mode, squelch, scan / dual / side */
     lcd_rect(14, Y_CHIP, 214, 28, C_TILE);
     ln_clear(21);
@@ -1968,8 +1994,13 @@ static void name_put(uint32_t color)              /* ln, left in the card where 
     uint32_t n = 15;
     while (n && (ln[n - 1u] == ' ' || !ln[n - 1u])) n--;
     ln[n] = 0;
-    lcd_rect(14, Y_NAME, 190, 22, C_TILE);
-    text(&F_MED, 18, Y_NAME, ln, color, C_TILE);
+    if (theme != THEME_AU_LIGHT) {                 /* 8.5c: the other themes: the name in one line, as up to 8.5b */
+        lcd_rect(14, Y_NAME, 190, 22, C_TILE);
+        text(&F_MED, 18, Y_NAME, ln, color, C_TILE);
+        return;
+    }
+    lcd_rect(14, Y_NAME, 190, 36, C_TILE);
+    text(&F_MED, 18, Y_NAME + 7u, ln, color, C_TILE);   /* 8.5c: the sharp medium font (no doubled small one) */
 }
 
 /* A short message where the name is; the name comes back after a second and a half. */
@@ -1983,7 +2014,9 @@ static void note(const char *s)
     sq_note = 90;
 }
 
-static void draw_name(void)
+static void draw_freq(void);
+
+static void draw_name_std(void)
 {
     if (in_menu)
         return;
@@ -2031,7 +2064,7 @@ static void draw_name(void)
     name_put(color);
 }
 
-static void draw_freq(void)
+static void draw_freq_std(void)
 {
     if (in_menu)
         return;
@@ -2086,6 +2119,131 @@ static void draw_freq(void)
         }
         text(&F_S8, x + 4u, Y_FREQ + 18u, "MHz", C_TEXT, C_TILE);
     }
+}
+
+static void draw_freq_au(void);
+static void draw_name_au(void)
+{
+    if (in_menu)
+        return;
+    uint32_t color = C_TEXT;
+    ln_clear(21);
+    if (wx_alarm && !txing && !ptt) {
+        ln_str(0, "WEATHER ALERT");
+        color = C_RED;
+    } else if (txing || ptt) {
+        ln_str(0, txing ? "TX" : wx_ptt ? "Alert ended" : tx_spent ? "3 min limit" : "No TX here");      /* 12 letters fit on this line */
+        if (txing) {
+            uint32_t r, left = udiv((TX_LIMIT - (tx_scans < TX_LIMIT ? tx_scans : TX_LIMIT)) * 2u, 125, &r);   /* seconds to the 3 minute stop */
+            ln_str(3, tx_lvl == 0 ? "low" : tx_lvl == 1 ? "mid" : "high");
+            if (id_due)
+                ln_str(0, "SAY ID ");
+            ln_num(8, udiv(left, 60, &r), 1, ' ');      /* 8.0: the time left, m:ss */
+            ln[9] = ':';
+            ln_num(10, r, 2, '0');
+        }
+        color = C_RED;
+    } else if (mode != M_CH) {
+        draw_freq_au();
+        return;
+    } else if (nentry)
+        ln_str(0, "Type frequency");
+    else
+        ln_str(0, CH(ch).name);
+    name_put(color);
+}
+
+static const char *zone_name(uint32_t z);
+static uint32_t ch_key(uint32_t i);
+
+static void draw_freq_au(void)
+{
+    if (in_menu)
+        return;
+    if (theme == THEME_AU_LIGHT && mode == M_CH && !nentry) {
+        uint32_t current_zone = zone ? zone : ch_key(ch) >> 12;
+        if (current_zone) {
+            lcd_rect(14, Y_FREQ, 190, 22, C_TILE);
+            text(&F_MED, 18, Y_FREQ, zone_name(current_zone), C_DIM, C_TILE);
+            return;
+        }
+    }
+    uint32_t r, mhz, small = 0, want = mode == M_FM ? (ent_lead >= 8u ? 3u : 4u) : 6u;
+    ln_clear(9);
+    if (nentry) {
+        /* digits typed so far, then dashes */
+        uint32_t v = entry;
+        char d[6];
+        for (uint32_t i = nentry; i--;) {
+            v = udiv(v, 10, &r);
+            d[i] = (char)('0' + r);
+        }
+        for (uint32_t i = 0; i < want; i++) {
+            uint32_t at = mode != M_FM ? (i < 3 ? i : i + 1) : want == 3u ? (i < 2 ? i + 2 : 5) : (i < 3 ? i + 1 : 5);
+            ln[at] = i < nentry ? d[i] : '-';
+        }
+        ln[mode == M_FM ? 4 : 3] = '.';
+    } else if (mode == M_FM) {
+        mhz = udiv(fm, 10, &r);
+        ln_num(1, mhz, 3, ' ');
+        ln[4] = '.';
+        ln[5] = (char)('0' + r);
+    } else {
+        mhz = udiv(rxf(), 100000, &r);              /* with reverse on: the input, where it listens */
+        if (mhz >= 1000u) {                        /* Wide RX above 1 GHz: 1296.200 */
+            ln_num(0, mhz, 4, ' ');
+            ln[4] = '.';
+            ln_num(5, udiv(r, 100, &small), 3, '0');
+        } else {
+            ln_num(0, mhz, 3, ' ');
+            ln[3] = '.';
+            ln_num(4, udiv(r, 10, &small), 4, '0');
+        }
+    }
+    if (mode != M_CH) {
+        if (!wx_alarm && !txing && !ptt && !sq_note) {
+            name_put(nentry ? C_ACCENT : C_TEXT);
+            text(&F_S8, 167, Y_NAME + 13u, "MHz", C_DIM, C_TILE);
+        }
+        ln_clear(21);
+        uint32_t ink = C_DIM;
+        if (mode == M_FM && fmw_open) {
+            uint32_t c = other.mode == M_CH ? other.ch + 1u : chan_at(other.freq);
+            ln_str(0, ab ? "A: " : "B: ");
+            ln_str(3, c ? CH(c - 1u).name : "VFO");
+            ink = C_GREEN;
+        } else if (mode == M_FM)
+            ln_str(0, "FM Radio");
+        else {
+            uint32_t c = chan_at(freq);
+            if (rp_f && rp_f == freq)
+                ln_str(0, rp_name);
+            else if (c)
+                ln_str(0, CH(c - 1u).name);
+            else {
+                ln_str(0, "VFO ");
+                ln_str(4, step_name[step_i]);
+            }
+        }
+        lcd_rect(14, Y_FREQ, 190, 22, C_TILE);
+        text(&F_S8, 18, Y_FREQ, ln, ink, C_TILE);
+        return;
+    }
+    lcd_rect(14, Y_FREQ, 190, 22, C_TILE);
+    ln_str(9, "MHz");
+    ln[12] = 0;
+    text(&F_S8, 18, Y_FREQ, ln, nentry ? C_ACCENT : C_DIM, C_TILE);
+}
+
+/* 8.5c: the home readout of #11 (the name large in channel mode) with AU Light; the other themes keep the 8.5b
+   layout (the frequency large) */
+static void draw_name(void)
+{
+    if (theme == THEME_AU_LIGHT) draw_name_au(); else draw_name_std();
+}
+static void draw_freq(void)
+{
+    if (theme == THEME_AU_LIGHT) draw_freq_au(); else draw_freq_std();
 }
 
 static void of_short(uint32_t at, int32_t s)       /* "+0.6", "+0.15", "-5.0", "+12.5" into ln (5 places) */
@@ -2251,8 +2409,9 @@ static void draw_rx(void)
     uint32_t c = txing ? C_RED : (mode == M_FM || is_open) ? C_GREEN : C_TILE;   /* a dot by the name */
     if (nb_left)
         return;
-    lcd_rect(210, Y_NAME + 7u, 12, 8, c);
-    lcd_rect(212, Y_NAME + 5u, 8, 12, c);
+    uint32_t yd = theme == THEME_AU_LIGHT ? Y_FREQ : Y_NAME;   /* 8.5c: by the large line */
+    lcd_rect(210, yd + 7u, 12, 8, c);
+    lcd_rect(212, yd + 5u, 8, 12, c);
 }
 
 /* The other side, small, at the bottom: "B 146.520 2M CALL". */
@@ -2534,7 +2693,9 @@ static void set_load(void)
     zone = (uint8_t)(w[7] >> 12);
     if ((w[1] & 15u) <= 9u) sql = w[1] & 15u;
     if (((w[1] >> 4) & 15u) < NSTEPS) step_i = (w[1] >> 4) & 15u;
-    if (((w[1] >> 8) & 15u) < NTHEME) theme = (w[1] >> 8) & 15u;
+    uint32_t saved_theme = (w[1] >> 8) & 15u;
+    if (saved_theme < NTHEME && (saved_theme != 5u || (stu_fl & 1u)))
+        theme = saved_theme;
     ab = (w[1] >> 12) & 1u;
     cid = (w[2] >> 8) & 1u;
     knob_zones = (uint8_t)((w[10] >> 14) & 1u);
@@ -2707,7 +2868,7 @@ static void tool_bar(const char *title)
     lcd_clear();
     lcd_rect(0, 0, WIDTH, 28, C_BAR);
     lcd_rect(0, 28, WIDTH, 1, C_SEG);
-    text_c(&F_MED, 3, title, C_TEXT, C_BAR);
+    text_c(&F_MED, 3, title, theme == THEME_AU_LIGHT ? 0xFFFFu : C_TEXT, C_BAR);
 }
 
 /* "146.520 MHz" at the given place */
@@ -3149,7 +3310,7 @@ static void row_val(uint32_t left, uint32_t right, uint32_t y, const char *v, ui
 static void menu_row(uint32_t i)
 {
     static const char *const label[MI_COUNT] = { "Bluetooth", "Mode", "Offset", "Squelch", "Step", "Modulation", "FM watch", "Monitor", "Size", "Colour", "TX power", "GPS", "Zone", "Saver", "Prio", "CTCSS", "DCS", "Light", "Speak", "Scan", "Skips", "WX alert", "Sq", "Roger", "MDC ID", "Caller ID", "1750 Hz", "Busy lock", "Tail cut", "VOX", "Wide RX", "Audio", "TX", "Chip", "Mic", "Sound", "Top knob" };
-    static const char *const color[] = { "Cyan", "Green", "Yellow", "White", "Blue", "Studio" };
+    static const char *const color[] = { "Cyan", "Green", "Yellow", "White", "Blue", "Studio", "AU Light" };
     static const uint16_t ico[MI_COUNT] = { C_BLUE, C_BLUE, C_ORNG, C_BLUE, C_GREEN, C_RED, C_BLUE, C_DIM, C_PURP, C_ORNG, C_ORNG, C_BLUE, C_GREEN, C_GREEN, C_RED, C_PURP, C_PURP, C_PURP, C_GREEN, C_GREEN, C_DIM, C_RED, C_BLUE, C_GREEN, C_ORNG, C_ORNG, C_BLUE, C_RED, C_PURP, C_GREEN, C_CYAN, C_RED, [MI_CHIP] = C_CYAN, [MI_MIC] = C_ORNG, [MI_SOUND] = C_GREEN, [MI_KNOB] = C_BLUE };
     static const uint8_t glyph[MI_COUNT] = { 0, 0, 5, 1, 5, 6, 6, 3, 12, 16, 0, 7, 2, 17, 11, 10, 10, 17, 13, 5, 11, 6, 1, 13, 0, 0, 13, 11, 10, 13, 6, 0, [MI_CHIP] = 6, [MI_MIC] = 13, [MI_SOUND] = 13, [MI_KNOB] = 5 };
     uint32_t sel = i == menu_i, bg = sel ? C_SELR : C_TILE, n = 0;
@@ -3586,6 +3747,7 @@ static void menu_change(uint32_t more)
         break;
     case MI_COLOR:
         theme = more ? (theme + 1 < NTHEME ? theme + 1 : 0) : (theme ? theme - 1 : NTHEME - 1u);
+        if (theme == 5u && !(stu_fl & 1u)) theme = more ? THEME_AU_LIGHT : 4u;
         pal_load();
         break;
     default:
@@ -9532,6 +9694,17 @@ static uint32_t lum(uint32_t c)                     /* how bright a colour is: 0
 }
 static void pal_load(void)                          /* the colours: the built-in ones with the chosen accent, or Studio's */
 {
+    if (theme == THEME_AU_LIGHT) {
+        /* Original WaveX AU light palette, in upstream palette order. */
+        static const uint16_t light[PAL_N] = {
+            0xD6FD, 0x1082, 0xFFFF, 0x18C3, 0x5AEB, 0x0418,
+            0x0360, 0xB800, 0x0418, 0x0418, 0x8BA0, 0xA57B,
+            0xA340, 0x5813, 0xBDFB, 0xC67B, 0xA5FB, 0x0418
+        };
+        for (uint32_t i = 0; i < PAL_N; i++)
+            pal[i] = light[i];
+        return;
+    }
     if (theme == 5u && (stu_fl & 1u)) {
         uint32_t a, b;
         for (uint32_t i = 0; i < PAL_N; i += 9u) {
@@ -10515,15 +10688,18 @@ static void listen(void)
         return;
     }
     uint32_t need = (rx_tone() || rx_dcs()) && !mon, found, opn = 2;
+    uint32_t fmask = rx_dcs() ? 0xC400u : 0x0400u;  /* 8.5b: DCS found is 0x0C bit 14 (bit 15 for the inverted code), as
+                                                      the open DM-32 and UV-K5 firmware read it; bit 10 is CTCSS found.
+                                                      Up to 8.5b only bit 10 was read, which left DCS receive deaf. */
     if (sq_fac) {                                  /* Factory: the chip's decision, nothing else */
         uint32_t f0c = rf_read(0x0C), sg = (f0c >> 1) & 1u;
-        found = !need || (f0c & 0x0400u);
+        found = !need || (f0c & fmask);
         rssi = rf_read(0x67) & 0x1FFu;
         hi = sg && found ? hi + 1 : 0;
         lo = sg ? 0 : lo + 1;
         opn = scanning ? 2u : 3u;
     } else {                                       /* Classic: the reading against 78 + 12 x level, as up to 7.2 */
-        found = !need || (rf_read(0x0C) & 0x0400u);
+        found = !need || (rf_read(0x0C) & fmask);
         rssi = rf_read(0x67) & 0x1FFu;
         hi = rssi >= th && found ? hi + 1 : 0;
         lo = rssi + 8u < th ? lo + 1 : 0;
@@ -10532,7 +10708,8 @@ static void listen(void)
     want = is_open;
     if (mon || (sql == 0 && !need))
         want = 1;
-    else if (need && is_open && tone_lost >= 15u)  /* carrier still there but the tone has gone */
+    else if (need && is_open && tone_lost >= 2u)   /* carrier still there but the tone has gone (8.5c: 2 looks, was 15:
+                                                      a shorter tail on CTCSS and DCS channels) */
         want = 0;
     else if (hi >= opn)
         want = 1;
@@ -11210,6 +11387,8 @@ void main_c(void)
                 bt_status();
             if ((tick & 511u) == 0) {
                 up_s++;
+                if (theme == THEME_AU_LIGHT && in_menu == SCR_HOME && !nb_left)
+                    light_clock();
                 ap_tick();
                 if (!txing && !ptt && in_menu != SCR_SPEC && in_menu != SCR_RANGE && in_menu != SCR_TEXT)
                     set_tick();
