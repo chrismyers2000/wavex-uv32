@@ -822,7 +822,7 @@ static inline const WxCfg *wxcfg(void)
     return p;
 }
 #define RX_LOCK (wxcfg()->flags & 1u)
-#define FW_VER "8.5"
+#define FW_VER "8.5a"
 static uint32_t ch_hide(uint32_t i);
 static void pal_load(void);
 static uint16_t crc16x(const uint8_t *p, uint32_t n);
@@ -996,11 +996,16 @@ static const uint16_t themes[] = { 0x2EB7, 0x262B, 0xFE62, 0xF7BE, 0x3C1E };
 #define MIC_DEF   4u
 #define MIC_WORD  228u
 #define FL_WORD   229u                            /* 8.5: stamp of the build that last started */
+#define SND_WORD  230u                            /* 8.5a: Settings > Sound, 1 = WaveX, 2 = DM-32 (else DM-32) */
+static uint8_t snd_wx;                             /* 1 = the WaveX audio set-up; 0 = the DM-32's (FD6818B only) */
 static uint8_t mic_lv;                             /* 1-5; 0 = the build's default */
+#define SND_DM (!cp4819 && !snd_wx)
+static uint32_t mic_level(void) { return mic_lv ? mic_lv : SND_DM ? 3u : MIC_DEF; }
 static uint32_t mic_gain(void)
 {
     static const uint8_t g[5] = { 0x10, 0x13, 0x16, 0x19, MIC_GAIN };
-    return g[(mic_lv ? mic_lv : MIC_DEF) - 1u];
+    static const uint8_t dm[5] = { 22, 24, 26, 28, 30 };   /* 8.5a: the DM-32's own five steps, 26 its default */
+    return SND_DM ? dm[mic_level() - 1u] : g[mic_level() - 1u];
 }
 
 /* The power level really used: the setting, except on GMRS channels 1-7 (462.5625 to 462.7125, the ones
@@ -1257,7 +1262,10 @@ static void rf_tune(void)
 {
     uint32_t f = rxf(), am = is_am() && RXM != 3u;
     rf_write(0x37, cp4819 ? 0x1F0Fu : 0x9F1Fu);
-    rf_write(0x48, 0xB000u | (40u << 4) | (aud_lv == 1u ? 5u : aud_lv == 2u ? 15u : 9u));   /* receive level (8.0h: was 15 always) */
+    if (!cp4819 && !snd_wx)                        /* 8.5a: the DM-32's FD6818B audio words (its stock FM table) */
+        rf_write(0x48, 0xB000u | (0x38u << 4) | (aud_lv == 1u ? 2u : aud_lv == 2u ? 12u : 6u));
+    else
+        rf_write(0x48, 0xB000u | (40u << 4) | (aud_lv == 1u ? 5u : aud_lv == 2u ? 15u : 9u));   /* receive level (8.0h: was 15 always) */
     rf_write(0x30, 0x0000);
     rf_freq(f);
     rf_write(0x43, RXM >= 2u && RXM != 3u ? 0x4048u : 0x3028u);  /* narrow receive filter for NFM and USB (the factory's two values) */
@@ -1307,6 +1315,11 @@ static void rf_tune(void)
             rf_write(0x2A, am ? 0x7434u : 0x7400u);
             rf_write(0x2B, am ? 0x0500u : 0x0000u);
         }
+    }
+    if (!cp4819 && !am_on) {                       /* 8.5a: FM audio words, the DM-32's or WaveX's */
+        rf_write(0x2A, snd_wx ? 0x7400u : 0x6600u);
+        rf_write(0x2B, snd_wx ? 0x0000u : 0xC000u);
+        rf_write(0x7E, snd_wx ? 0x303Eu : 0x302Eu);
     }
     if ((RXM == 4u) != usb_on) {                   /* USB (8.0h), as the UV-K5 firmware: zero IF, no AFC */
         usb_on = RXM == 4u;
@@ -1379,6 +1392,7 @@ static void rf_start(void)
 
 /* Transmit on: the factory sequence (0x0800E4B4 -> 0x0800F7C0) for a plain FM channel without tones. */
 static void t_bg_stop(void);
+static uint16_t tx_r40;                           /* 8.5: 0x40 as it was before talking */
 static void tx_start(void)
 {
     t_bg_stop();                                   /* background text listening off before talking */
@@ -1398,8 +1412,8 @@ static void tx_start(void)
     if (!cp4819) {
         rf_write(0x31, rf_read(0x31) & 0xFFFEu);
         rf_write(0x42, 0x6B5A);
-        rf_write(0x2A, 0x7400);
-        rf_write(0x2B, 0x0000);
+        rf_write(0x2A, snd_wx ? 0x7400u : 0x6600u);
+        rf_write(0x2B, snd_wx ? 0x0000u : 0xC000u);
     }
     am_on = 0;                                     /* those four were "AM off"; rf_tune() sets it again after */
     if (usb_on) {
@@ -1412,12 +1426,19 @@ static void tx_start(void)
     rf_write(0x37, cp4819 ? 0x1D0Fu : 0x9D1Fu);
     rf_write(0x30, 0x0000);
     rf_freq(f);
-    rf_write(0x43, 0x3028);
+    rf_write(0x43, RXM == 2u ? 0x4048u : 0x3028u); /* 8.5: NFM transmits narrow too (12.5 kHz filter), as the stock radio */
     if (cp4819) {                                  /* the band word in 0x40 gives way to the deviation while talking */
         rf_write(0x40, 0x34EA);
         rf_band = 0xFF;                            /* so the next receive set-up writes the band words again */
     } else
         rf_write(0x30, rf_read(0x30) | 4u);
+    tx_r40 = rf_read(0x40);
+    if (SND_DM)                                    /* 8.5a: the DM-32's transmit deviation word */
+        rf_write(0x40, 0x34EA);
+    if (RXM == 2u) {                               /* narrow: half the deviation (2.5 kHz instead of 5) */
+        uint32_t d = rf_read(0x40);
+        rf_write(0x40, (d & 0xF000u) | ((d & 0x0FFFu) >> 1));
+    }
     rf_write(0x51, 0x0000);
     rf_write(0x52, rf_read(0x52) & 0x1FFFu);
     rf_write(0x51, 0x0000);
@@ -1434,10 +1455,14 @@ static void tx_start(void)
         rf_write(0x07, t[3]);
         rf_write(0x52, t[4]);
     }
-    rf_write(0x7D, (rf_read(0x7D) & 0xFFC0u) | mic_gain());
+    rf_write(0x7D, (!cp4819 && !snd_wx ? 0xE340u : (rf_read(0x7D) & 0xFFC0u)) | mic_gain());   /* 8.5a: the DM-32's mic word */
+    if (SND_DM)
+        rf_write(0x50, 0xBB20);                    /* 8.5a: the DM-32 mutes the mic across the switch, then opens it */
     if (!cp4819)
         rf_write(0x30, 0x0200);
     rf_write(0x30, 0xC1FE);
+    if (SND_DM)
+        rf_write(0x50, 0x3B20);
     if (cp4819)
         rf_write(0x50, 0x3B18);                    /* microphone path open, as the DM-32 notes have it after switching */
     rf_write(0x36, pa_reg(f));
@@ -1606,6 +1631,8 @@ static void tx_stop(void)
     rf_write(0x36, 0x007F);                       /* power stage off first */
     R32(GPIOC + BRR) = TX_A | TX_B | TXLED;
     rf_write(0x30, 0x0000);
+    if (!cp4819)
+        rf_write(0x40, tx_r40);                    /* 8.5: the wide deviation back (a narrow transmission halved it) */
     txing = 0;
     rf_tune();
 }
@@ -3024,7 +3051,7 @@ static void tool_key(uint32_t k, uint32_t back, uint32_t ok, uint32_t up, uint32
 }
 
 /* ---- menu ------------------------------------------------------------------------------------ */
-enum { MI_BT, MI_MODE, MI_OFFS, MI_SQL, MI_STEP, MI_DEMOD, MI_FMW, MI_MON, MI_SIZE, MI_COLOR, MI_BATT, MI_GPS, MI_TZ, MI_SAVER, MI_CLOSE, MI_CTCSS, MI_DCS, MI_BL, MI_SPEAK, MI_SCAN, MI_SKIPS, MI_WX, MI_SQT, MI_ROGER, MI_MDC, MI_CID, MI_BURST, MI_BUSY, MI_TAIL, MI_VOX, MI_WIDE, MI_AUDIO, MI_TXOFF, MI_CHIP, MI_MIC, MI_COUNT, MI_BACKUP, MI_VOICE };
+enum { MI_BT, MI_MODE, MI_OFFS, MI_SQL, MI_STEP, MI_DEMOD, MI_FMW, MI_MON, MI_SIZE, MI_COLOR, MI_BATT, MI_GPS, MI_TZ, MI_SAVER, MI_CLOSE, MI_CTCSS, MI_DCS, MI_BL, MI_SPEAK, MI_SCAN, MI_SKIPS, MI_WX, MI_SQT, MI_ROGER, MI_MDC, MI_CID, MI_BURST, MI_BUSY, MI_TAIL, MI_VOX, MI_WIDE, MI_AUDIO, MI_TXOFF, MI_CHIP, MI_MIC, MI_SOUND, MI_COUNT, MI_BACKUP, MI_VOICE };
 #define MENU_ROWS 5u
 #define MENU_Y 56u
 #define MENU_H 48u
@@ -3052,10 +3079,10 @@ static void row_val(uint32_t left, uint32_t right, uint32_t y, const char *v, ui
 
 static void menu_row(uint32_t i)
 {
-    static const char *const label[MI_COUNT] = { "Bluetooth", "Mode", "Offset", "Squelch", "Step", "Receive", "FM watch", "Monitor", "Size", "Colour", "TX power", "GPS", "Zone", "Saver", "Prio", "CTCSS", "DCS", "Light", "Speak", "Scan", "Skips", "WX alert", "Sq", "Roger", "MDC ID", "Caller ID", "1750 Hz", "Busy lock", "Tail cut", "VOX", "Wide RX", "Audio", "TX", "Chip", "Mic" };
+    static const char *const label[MI_COUNT] = { "Bluetooth", "Mode", "Offset", "Squelch", "Step", "Modulation", "FM watch", "Monitor", "Size", "Colour", "TX power", "GPS", "Zone", "Saver", "Prio", "CTCSS", "DCS", "Light", "Speak", "Scan", "Skips", "WX alert", "Sq", "Roger", "MDC ID", "Caller ID", "1750 Hz", "Busy lock", "Tail cut", "VOX", "Wide RX", "Audio", "TX", "Chip", "Mic", "Sound" };
     static const char *const color[] = { "Cyan", "Green", "Yellow", "White", "Blue", "Studio" };
-    static const uint16_t ico[MI_COUNT] = { C_BLUE, C_BLUE, C_ORNG, C_BLUE, C_GREEN, C_RED, C_BLUE, C_DIM, C_PURP, C_ORNG, C_ORNG, C_BLUE, C_GREEN, C_GREEN, C_RED, C_PURP, C_PURP, C_PURP, C_GREEN, C_GREEN, C_DIM, C_RED, C_BLUE, C_GREEN, C_ORNG, C_ORNG, C_BLUE, C_RED, C_PURP, C_GREEN, C_CYAN, C_RED, [MI_CHIP] = C_CYAN, [MI_MIC] = C_ORNG };
-    static const uint8_t glyph[MI_COUNT] = { 0, 0, 5, 1, 5, 6, 6, 3, 12, 16, 0, 7, 2, 17, 11, 10, 10, 17, 13, 5, 11, 6, 1, 13, 0, 0, 13, 11, 10, 13, 6, 0, [MI_CHIP] = 6, [MI_MIC] = 13 };
+    static const uint16_t ico[MI_COUNT] = { C_BLUE, C_BLUE, C_ORNG, C_BLUE, C_GREEN, C_RED, C_BLUE, C_DIM, C_PURP, C_ORNG, C_ORNG, C_BLUE, C_GREEN, C_GREEN, C_RED, C_PURP, C_PURP, C_PURP, C_GREEN, C_GREEN, C_DIM, C_RED, C_BLUE, C_GREEN, C_ORNG, C_ORNG, C_BLUE, C_RED, C_PURP, C_GREEN, C_CYAN, C_RED, [MI_CHIP] = C_CYAN, [MI_MIC] = C_ORNG, [MI_SOUND] = C_GREEN };
+    static const uint8_t glyph[MI_COUNT] = { 0, 0, 5, 1, 5, 6, 6, 3, 12, 16, 0, 7, 2, 17, 11, 10, 10, 17, 13, 5, 11, 6, 1, 13, 0, 0, 13, 11, 10, 13, 6, 0, [MI_CHIP] = 6, [MI_MIC] = 13, [MI_SOUND] = 13 };
     uint32_t sel = i == menu_i, bg = sel ? C_SELR : C_TILE, n = 0;
     const char *v = "";
     char num[8] = { 0, 0, 0, 0, 0, 0, 0, 0 };
@@ -3066,7 +3093,7 @@ static void menu_row(uint32_t i)
     case MI_MODE:  v = mode == M_CH ? "Channels" : mode == M_VFO ? "VFO" : "FM radio"; break;
     case MI_SQL:   num[0] = (char)('0' + sql); v = num; break;
     case MI_STEP:  v = step_name[step_i]; break;
-    case MI_DEMOD: { static const char *const rn[5] = { "Auto", "FM", "NFM", "AM", "USB" }; v = rn[rxm < 5u ? rxm : 0]; break; }
+    case MI_DEMOD: { static const char *const rn[5] = { "Auto", "Wide FM", "Narrow FM", "AM", "USB" }; v = rn[rxm < 5u ? rxm : 0]; break; }
     case MI_MON:   v = mon ? "On" : "Off"; break;
     case MI_FMW:   v = fmw_off ? "Off" : "On"; break;
     case MI_SIZE:  v = big_text ? "Large" : "Normal"; break;
@@ -3120,7 +3147,8 @@ static void menu_row(uint32_t i)
     case MI_WIDE:  v = wide_rx ? "On" : "Off"; break;
     case MI_TXOFF: v = RX_LOCK ? "Locked" : tx_off ? "Off" : (wxcfg()->flags & 2u) ? "Wide" : "On"; break;
     case MI_CHIP:  v = !chip_id19 ? "Auto 4829" : chip_set ? "As in 8.4" : "Auto 4819"; break;
-    case MI_MIC:   num[0] = (char)('0' + (mic_lv ? mic_lv : MIC_DEF)); num[1] = 0; v = num; break;
+    case MI_SOUND: v = cp4819 ? "Classic" : snd_wx ? "Classic" : "Clear"; break;
+    case MI_MIC:   num[0] = (char)('0' + mic_level()); num[1] = 0; v = num; break;
     case MI_AUDIO: { static const char *const an[3] = { "Normal", "Low", "High" }; v = an[aud_lv < 3u ? aud_lv : 0]; break; }
     case MI_VOX:   if (vox_lv) { num[0] = (char)('0' + vox_lv); v = num; } else v = "Off"; break;
     case MI_ROGER: v = roger == 2u ? "MDC" : roger ? "Beep" : "Off"; break;
@@ -3439,10 +3467,17 @@ static void menu_change(uint32_t more)
         break;
     case MI_MIC:                                   /* 8.5: microphone level 1-5 (OK / P2 louder, P1 quieter) */
         {
-            uint32_t l = mic_lv ? mic_lv : MIC_DEF;
+            uint32_t l = mic_level();
             l = more ? (l < 5u ? l + 1u : 1u) : (l > 1u ? l - 1u : 5u);
             mic_lv = (uint8_t)l;
             of_put(MIC_WORD, l);
+        }
+        break;
+    case MI_SOUND:                                 /* 8.5a: WaveX or the DM-32's audio words (FD6818B radios) */
+        if (!cp4819) {
+            snd_wx ^= 1u;
+            of_put(SND_WORD, snd_wx ? 1u : 2u);
+            if (!txing) rf_tune();
         }
         break;
     case MI_CHIP:                                  /* 8.4c: only where the chip reads 4819: its own set-up, or the one
@@ -10632,6 +10667,8 @@ void main_c(void)
             chip_set = 1;
         if (pg[511] == OF_MAGIC && pg[MIC_WORD] >= 1u && pg[MIC_WORD] <= 5u)
             mic_lv = (uint8_t)pg[MIC_WORD];
+        if (pg[511] == OF_MAGIC && pg[SND_WORD] == 1u)
+            snd_wx = 1u;
         {                                          /* 8.5: a newly flashed build starts with TX on, whatever an
                                                       older build saved; Settings > TX Off still holds from here on */
             extern const uint32_t __ota_end[];         /* the stamp: a checksum of the program as flashed,
