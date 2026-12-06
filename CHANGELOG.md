@@ -1,11 +1,14 @@
 # Changelog
 
-## Unreleased
-
-- Add an opt-in, receive-only POCSAG app. Build with `WX_PAGER=1 sh src/build.sh`. The pager build omits Tetris to fit flash.
-- Pager setup provides a single frequency, 512/1200/2400 baud, alphanumeric/numeric/tone-only decoding, bit order, polarity and eight editable RIC aliases. The app alerts on incoming pages and keeps six in session memory.
-- Pager mode uses the receiver exclusively until you exit. Settings, alias edits and history are session data.
-- With 8.5a the pager build does not fit yet (about 570 bytes over); it needs room freed before it can be built.
+## 8.5b
+- **Clear sound on 4819 radios too.** Settings → Sound → Clear now also works on radios whose chip reads 4819 (TOOLS → Registers, line 00), with the values Baofeng's own firmware uses for that chip. Those radios start on Classic until you choose Clear; 4829 radios keep Clear as their default.
+- **Top knob: channels or zones** (Settings → Top knob, thanks rodgrech, #15). With Zones, turning the knob in channel mode steps through your zones instead of the channels.
+- **DTMF while talking** (thanks chrismyers2000, #16). Press 0–9, * or # while holding the talk button: the radio sends that DTMF tone for as long as the key is down, with the microphone muted, and plays it in the speaker too.
+- A channel's saved modulation is applied on the very first tune after switching on (thanks rodgrech, #14).
+- **POCSAG pager, opt-in** (thanks rodgrech, #12 and #13): build with `WX_PAGER=1 sh src/build.sh`. Receive-only, one frequency, 512/1200/2400 baud, alphanumeric, numeric or tone-only, eight RIC aliases, the last six pages kept. The pager takes Tetris's place in that build. It fits again.
+- **Australian UHF CB voice channels, opt-in** (thanks rodgrech, #14): build with `WX_AU_CB=1 sh src/build.sh`.
+- The firmware is about 7 KB smaller: the screen fonts are stored without the blank space around each letter (`src/compact_fonts.py`); the screen is pixel for pixel the same.
+- Website: reading from the radio over Bluetooth works in small pieces (it stopped at 0% with some Bluetooth modules), and the Repeaters page explains that a list with positions is needed first.
 
 ## 8.5a
 - **Clearer sound: Settings → Sound.** **Clear** (the default) sets the radio chip's audio the way Baofeng's own firmware sets this chip: crisper receive, cleaner transmit audio, and the five **Mic** levels follow the factory's steps (level 3 is the factory level). **Classic** is the sound of 8.5. For radios whose chip reads 4829 (TOOLS → Registers, line 00); radios with the 4819 chip keep Classic for now.
