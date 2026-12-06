@@ -1,5 +1,10 @@
 # Changelog
 
+## 8.5c
+- **DCS receive fixed.** With a receive DCS code set, the squelch opens for that code again: WaveX looked at the chip's CTCSS flag instead of its DCS flags, so a radio with RX DCS stayed silent (reported by a WaveX user, thank you).
+- **Shorter squelch tail on CTCSS and DCS channels:** when the other radio's tone or code ends, the speaker shuts after two looks instead of fifteen.
+- **AU Light theme** (Settings → Colour, thanks rodgrech, #11): a light theme with its own home screen (in channel mode the channel name large with the frequency above, the zone name, and a clock in the top bar). The other themes look as before.
+
 ## 8.5b
 - **Clear sound on 4819 radios too.** Settings → Sound → Clear now also works on radios whose chip reads 4819 (TOOLS → Registers, line 00), with the values Baofeng's own firmware uses for that chip. Those radios start on Classic until you choose Clear; 4829 radios keep Clear as their default.
 - **Top knob: channels or zones** (Settings → Top knob, thanks rodgrech, #15). With Zones, turning the knob in channel mode steps through your zones instead of the channels.

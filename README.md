@@ -9,8 +9,8 @@
 Flash it from your browser. No software to install. The factory loader is never touched.
 
 [![Build](../../actions/workflows/build.yml/badge.svg)](../../actions/workflows/build.yml)
-![Version](https://img.shields.io/badge/firmware-8.5b-2EB7FF)
-![Size](https://img.shields.io/badge/size-112%20of%20120%20KB-orange)
+![Version](https://img.shields.io/badge/firmware-8.5c-2EB7FF)
+![Size](https://img.shields.io/badge/size-114%20of%20120%20KB-orange)
 ![MCU](https://img.shields.io/badge/MCU-Cortex--M0%20FT32F072-blue)
 ![License](https://img.shields.io/badge/license-GPL--3.0-green)
 ![Views](https://komarev.com/ghpvc/?username=uv32-wavex-wavex-uv32&label=views&color=8a2be2)
@@ -103,7 +103,7 @@ python3 gen_chans.py                 # only if you edited channels.csv
 sh build.sh                          # -> wavex-uv32.bin
 ```
 
-The build is reproducible: with clang 18 (the one in Ubuntu 24.04), `src/` builds byte-for-byte into `firmware/wavex-uv32-8.5b.bin`. GitHub Actions builds every push and compares the result with that file.
+The build is reproducible: with clang 18 (the one in Ubuntu 24.04), `src/` builds byte-for-byte into `firmware/wavex-uv32-8.5c.bin`. GitHub Actions builds every push and compares the result with that file.
 
 How it fits: plain C, no libraries, no hardware divide (Cortex-M0), `clang -Oz`, linked at `0x08001000` behind the factory loader. Every radio-chip register sequence was worked out by reading what the factory program writes; see **[docs/HARDWARE.md](docs/HARDWARE.md)**.
 
