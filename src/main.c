@@ -2005,12 +2005,12 @@ static void bt_page_draw(void);
 static void tn_page_draw(void);
 static void tn_sub_key(uint32_t k);
 static void of_open(void);
+static const uint8_t bt_mark[13] = { 8, 12, 10, 73, 42, 28, 8, 28, 42, 73, 10, 12, 8 };   /* the Bluetooth mark */
 static void bt_rune(uint32_t x, uint32_t y, uint32_t sc, uint32_t color)   /* the Bluetooth mark, 7 x 13 times sc */
 {
-    static const uint8_t rune[13] = { 8, 12, 10, 73, 42, 28, 8, 28, 42, 73, 10, 12, 8 };
     for (uint32_t r = 0; r < 13u; r++)
         for (uint32_t c = 0; c < 7u; c++)
-            if (rune[r] & (64u >> c))
+            if (bt_mark[r] & (64u >> c))
                 lcd_rect(x + c * sc, y + r * sc, sc, sc, color);
 }
 static void light_clock(void)
@@ -3440,6 +3440,47 @@ static void row_val(uint32_t left, uint32_t right, uint32_t y, const char *v, ui
     text(&F_S8, right - n * 8u, y + 3u, t, fg, bg);
 }
 
+/* A Settings row painted in place: the card everywhere but where its text goes (text() paints its
+   own background), and the icon box together with its mark, so nothing is blanked first and the
+   rows don't flash while the list scrolls. g: icon (255 = Bluetooth mark), ic: box colour. */
+static uint32_t icon_px(uint32_t g, uint32_t r, uint32_t c);
+static void menu_paint(uint32_t g, uint32_t ic, uint32_t my, uint32_t lx1, uint32_t vx0, uint32_t vx1, uint32_t vy0, uint32_t vy1, uint32_t bg)
+{
+    uint32_t ty0 = my + 13u, ty1 = ty0 + F_MED.h;
+    for (uint32_t k = 0; k < 42u; k++) {           /* rcard(20, my + 3, 200, 42) minus the holes */
+        uint32_t y = my + 3u + k, c = k < 9u ? cut12[k] : k > 32u ? cut12[41u - k] : 0u, x = 20u + c, n = 0, hx[8];
+        if (y >= my + 11u && y < my + 37u)
+            hx[n++] = 28u, hx[n++] = 54u;          /* icon box */
+        if (y >= ty0 && y < ty1)
+            hx[n++] = 62u, hx[n++] = lx1;          /* label */
+        if (y >= vy0 && y < vy1 && vx1 > vx0)
+            hx[n++] = vx0, hx[n++] = vx1;          /* value */
+        if (y >= ty0 && y < ty1)
+            hx[n++] = 202u, hx[n++] = 202u + F_MED.w;   /* ">" */
+        for (uint32_t h = 0; h < n; h += 2u) {
+            if (hx[h] > x)
+                lcd_rect(x, y, hx[h] - x, 1, bg);
+            x = hx[h + 1u];
+        }
+        if (220u - c > x)
+            lcd_rect(x, y, 220u - c - x, 1, bg);
+    }
+    for (uint32_t j = 0; j < 26u; j++) {           /* rbox(28, my + 11, 26, 26) with its mark */
+        uint32_t y = my + 11u + j, c = j < 6u ? cut8[j] : j > 19u ? cut8[25u - j] : 0u, x = 28u + c;
+        if (c) {
+            lcd_rect(28, y, c, 1, bg);
+            lcd_rect(54u - c, y, c, 1, bg);
+        }
+        while (x < 54u - c) {
+            uint32_t on = icon_px(g, j, x - 28u), e = x + 1u;
+            while (e < 54u - c && icon_px(g, j, e - 28u) == on)
+                e++;
+            lcd_rect(x, y, e - x, 1, on ? C_TEXT : ic);
+            x = e;
+        }
+    }
+}
+
 static void menu_row(uint32_t i)
 {
     static const char *const label[MI_COUNT] = { "Bluetooth", "Mode", "Offset", "Squelch", "Step", "Modulation", "FM watch", "Monitor", "Size", "Colour", "TX power", "GPS", "Zone", "Saver", "Prio", "CTCSS", "DCS", "Light", "Speak", "Scan", "Skips", "WX alert", "Sq", "Roger", "MDC ID", "Caller ID", "1750 Hz", "Busy lock", "Tail cut", "VOX", "Wide RX", "Audio", "TX", "Chip", "Mic", "Sound", "Top knob", "Brightness", "Start-up" };
@@ -3569,14 +3610,20 @@ static void menu_row(uint32_t i)
     case MI_BL:    v = bl_i == 0 ? "30 s" : bl_i == 1 ? "60 s" : bl_i == 2 ? "Always" : "15 s"; break;
     default: break;
     }
-    rcard(20, my + 3u, 200, 42, bg);
+    {                                              /* where row_val will put the value */
+        uint32_t ln = slen(label[i]), left = 68u + ln * 11u, vn = slen(v), vx0, vy0 = my + 13u, vy1;
+        if (196u >= left + vn * 11u)
+            vx0 = 196u - vn * 11u, vy1 = vy0 + F_MED.h;
+        else {
+            uint32_t m = (196u - left) >> 3;
+            if (vn > m) vn = m;
+            if (vn > 19u) vn = 19u;
+            vx0 = 196u - vn * 8u, vy0 += 3u, vy1 = vy0 + F_S8.h;
+        }
+        menu_paint(i == MI_BT ? 255u : glyph[i], ico[i], my, 62u + ln * F_MED.w, vx0, 196u, vy0, vy1, bg);   /* the real Bluetooth mark, twice size */
+    }
     if (i + 1u < menu_top + MENU_ROWS)
         lcd_rect(62, my + MENU_H - 1u, 162, 1, C_SEG);
-    rbox(28, my + 11u, 26, 26, ico[i]);
-    if (i == MI_BT)
-        bt_rune(34, my + 11u, 2, C_TEXT);          /* the real Bluetooth mark, twice size */
-    else
-        draw_icon(glyph[i], 29, my + 12u, C_TEXT, ico[i]);
     text(&F_MED, 62, my + 13u, label[i], C_TEXT, bg);
     row_val(68u + slen(label[i]) * 11u, 196, my + 13u, v, i == MI_BT && bt_link ? C_BLUE : C_TEXT, bg);   /* blue: paired */
     text(&F_MED, 202, my + 13u, ">", C_DIM, bg);
@@ -3681,13 +3728,15 @@ static void tn_page_draw(void)
 /* The bottom line of Settings: the version, or a warning while the Caller ID row is selected and on.
    Caller ID and TEXT share the radio chip's one FSK modem; with Caller ID on, the home screen listens for MDC1200
    and texts are only received inside the TEXT app. */
-static void menu_foot(void)
+static void menu_foot(void)                        /* the line is painted around its text, not under it (no flicker) */
 {
-    lcd_rect(0, 298, WIDTH, 22, C_BG);
-    if (menu_i == MI_CID && cid)
-        text_c(&F_S8, 300, "Disables Background Texts", C_ORNG, C_BG);
-    else
-        text_c(&F_S8, 300, "WaveX " FW_VER "  wavexradio.com", C_DIM, C_BG);
+    const char *s = menu_i == MI_CID && cid ? "Disables Background Texts" : "WaveX " FW_VER "  wavexradio.com";
+    uint32_t w = slen(s) * F_S8.w, x = (WIDTH - w) >> 1;
+    lcd_rect(0, 298, WIDTH, 2, C_BG);
+    lcd_rect(0, 300, x, F_S8.h, C_BG);
+    lcd_rect(x + w, 300, WIDTH - x - w, F_S8.h, C_BG);
+    lcd_rect(0, 300u + F_S8.h, WIDTH, 20u - F_S8.h, C_BG);
+    text_c(&F_S8, 300, s, s[0] == 'D' ? C_ORNG : C_DIM, C_BG);
 }
 
 static void menu_draw(void)
@@ -3728,7 +3777,9 @@ static void menu_move(uint32_t down)
     menu_i = down ? (menu_i + 1 < MI_N ? menu_i + 1 : 0) : (menu_i ? menu_i - 1 : MI_N - 1u);
     if (menu_i < menu_top || menu_i >= menu_top + MENU_ROWS) {     /* the list scrolls */
         menu_top = menu_i < menu_top ? menu_i : menu_i - (MENU_ROWS - 1u);
-        menu_draw();
+        for (uint32_t i = menu_top; i < menu_top + MENU_ROWS && i < MI_N; i++)
+            menu_row(i);                           /* repaint the rows in place, no screen clear (no flash) */
+        menu_foot();
         return;
     }
     menu_row(old);
@@ -9161,6 +9212,12 @@ static void draw_icon(uint32_t i, uint32_t x, uint32_t y, uint32_t fg, uint32_t 
     (void)bg;
 }
 #define NAPPS (sizeof apps / sizeof apps[0])
+static uint32_t icon_px(uint32_t g, uint32_t r, uint32_t c)   /* menu_paint: mark pixel at row r, column c of the 26 x 26 box */
+{
+    if (g == 255u)                                 /* bt_rune(box + 6, box, 2) */
+        return c >= 6u && c < 20u && (bt_mark[r >> 1] & (64u >> ((c - 6u) >> 1)));
+    return r >= 1u && r < 25u && c >= 1u && c < 25u && ((app_icons[g][(r - 1u) * 3u + ((c - 1u) >> 3)] >> (7u - ((c - 1u) & 7u))) & 1u);
+}
 
 
 /* iPhone-style springboard: 3 x 3 big icons a page, a dock of 4 (RADIO TEXT GPS SETUP) under them.
