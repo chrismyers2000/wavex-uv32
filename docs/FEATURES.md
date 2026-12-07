@@ -1,6 +1,6 @@
 # WaveX features
 
-Everything WaveX adds to the Baofeng UV-32, as of firmware 8.5c. Website: [wavexradio.com](https://wavexradio.com).
+Everything WaveX adds to the Baofeng UV-32, as of firmware 8.5e. Website: [wavexradio.com](https://wavexradio.com).
 
 ## Radio
 
@@ -21,6 +21,12 @@ Everything WaveX adds to the Baofeng UV-32, as of firmware 8.5c. Website: [wavex
 - **Battery saver** (Settings → Saver, off at first): after ten quiet seconds the receiver naps between short looks.
 - **Weather alert** (Settings → WX alert, experimental): checks the strongest NOAA weather channel for the alert tone every few quiet seconds.
 - **Activity log.** The last places a signal was heard are kept.
+
+## New in 8.5e
+- **Mic Auto** (Settings → Mic: 1-5, then Auto): the radio chip's voice compressor while transmitting. The mic starts at 4.
+- **Brightness** page (Settings → Brightness, 5-100% with the knob), and the light comes on with a received signal.
+- **My position** typed in the GPS app (P2) for APRS and repeaters without a fix.
+- **FM broadcast seek and scan** (P2 / P1 / #), **APRS on 432.500 MHz**, half-hour time zones, key lock remembered.
 
 ## New in 8.5a
 
