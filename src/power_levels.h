@@ -1,6 +1,7 @@
 /* 8.5f: six transmit power levels, 0.1 W to 10 W, as register 0x36 values per band (bias in the top
- * byte, gain below). Measured on one UV-32 (4819 chip) with a fully charged battery, through 70 dB of
- * attenuators into a tinySA, at 144, 220, 433 and 462 MHz: other radios will be close, not exact.
+ * byte, gain below). Measured on one UV-32 (4819 chip) with a charged battery, through 30 + 40 dB of
+ * attenuators (loss measured at each frequency) into a tinySA, at 144, 151.82, 220, 433 and 462 MHz:
+ * other radios will be close, not exact.
  * Frequencies are in 10 Hz units, as everywhere in main.c. */
 #ifndef WAVEX_POWER_LEVELS_H
 #define WAVEX_POWER_LEVELS_H
@@ -8,16 +9,18 @@
 #define PL_N  6u                                   /* 0.1W 0.5W 1W 2.5W 5W 10W */
 #define PL_1W 2u                                   /* the default, and the cap wherever power is forced low */
 static const char *const pl_name[PL_N] = { "0.1W", "0.5W", "1W", "2.5W", "5W", "10W" };
-/* rows: 136-174 MHz (measured at 144), 220-260 (220), 400-450 (433), 450-520 (462) */
-static const uint16_t pl_tab[4][PL_N] = {
-    { 0x64D7, 0x64D7, 0x64D7, 0x96FF, 0xC8FF, 0xC8FF },
-    { 0x64D7, 0x64D7, 0x64D7, 0x96FF, 0xC8FF, 0xC8FF },
-    { 0x64D7, 0x64D7, 0x64D7, 0x96FF, 0xC8FF, 0xC8FF },
-    { 0x64D7, 0x64D7, 0x64D7, 0x96FF, 0xC8FF, 0xC8FF },
+/* rows: 136-148 MHz (measured at 144), 148-197 (151.82, MURS), 197-330 (220), 330-450 (433), 450-520 (462).
+ * 10W is each band's highest output on the test radio (no band reached 10 W); see docs/PowerLevels.md. */
+static const uint16_t pl_tab[5][PL_N] = {
+    { 0x48D7, 0x5BD7, 0x67D7, 0x7FD7, 0xA0D7, 0x9CFF },
+    { 0x46D7, 0x58D7, 0x65D7, 0x80D7, 0xA0D7, 0xE0D7 },
+    { 0x00C7, 0x5CC7, 0x73D7, 0xA3D7, 0xE1D7, 0xF4C7 },
+    { 0x41D7, 0x59D7, 0x69D7, 0x91D7, 0xC4D7, 0xF8D7 },
+    { 0x3FD7, 0x53D7, 0x63D7, 0x86D7, 0xB6D7, 0xF8FF },
 };
 static inline uint32_t pl_band(uint32_t f)          /* the nearest measured band */
 {
-    return f < 19700000u ? 0u : f < 33000000u ? 1u : f < 45000000u ? 2u : 3u;
+    return f < 14800000u ? 0u : f < 19700000u ? 1u : f < 33000000u ? 2u : f < 45000000u ? 3u : 4u;
 }
 static inline uint32_t pl_reg(uint32_t lvl, uint32_t f)
 {
