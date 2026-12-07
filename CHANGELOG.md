@@ -1,5 +1,23 @@
 # Changelog
 
+## 8.5e
+- **Clearer transmit audio.** While you talk, the radio chip now uses its transmit filter setting, as the factory firmware does. The "Clear" sound mode used to keep its receive setting during transmit, which made voice sound raspy.
+- **Mic Auto.** Settings → Mic now goes 1 to 5, then **Auto**. Auto turns on the radio chip's voice compressor while you transmit: a soft voice is lifted, loud peaks are held below clipping, and quiet room noise isn't boosted. Received audio isn't affected, and APRS, MDC and roger tones skip it. The Mic setting starts at 4. Try Auto and see if you prefer it.
+- **Screen brightness:** Settings → Brightness opens its own page. Use the top knob or Up/Down to set 5% to 100% in steps of 5%. The dimming runs well above the audio range, so it doesn't buzz into the mic.
+- **Screen light on with a signal:** the light comes on when a signal opens the squelch, stays on while it's heard, then goes off after your usual Light time (idea: Z24Guyi).
+- **My position without a GPS fix:** in the GPS app, P2 lets you type your latitude and longitude (# takes the current fix). APRS beacons and the repeater list use it when there is no fix (Andreas).
+- **FM broadcast seek and scan:** in FM radio, P2 seeks up, P1 seeks down, and # scans through the stations, stopping a few seconds on each. Press the same key again, or any other key, to stop (Vitaliy).
+- **APRS on 432.500 MHz** (1200 bps): in the APRS app, * steps through the region frequencies; "Europe 70 cm" has been added (Rafal).
+- **VOX safety (#20):** VOX can no longer start a transmission while a signal is playing in the speaker, or for 2 seconds after a channel change.
+- **Key lock is remembered** after power off (#21).
+- **Half-hour time zones (#17):** Settings → Zone now has Newfoundland time (NST/NDT), UTC+3:30, +4:30, +5:30 and +9:30.
+- **Settings → Start-up:** removes a Studio start-up screen (press twice). The row only shows when there is one to remove.
+- From chrismyers2000:
+  - #24: DTMF digits and texts are decoded on the home screen with dual watch on.
+  - #25: Settings warns that MDC Caller ID turns off background texts.
+  - #26: the screen lights up when a Bluetooth update starts.
+  - #27: phone-style arrow keys on the Apps screen.
+
 ## 8.5c
 - **DCS receive fixed.** With a receive DCS code set, the squelch opens for that code again: WaveX looked at the chip's CTCSS flag instead of its DCS flags, so a radio with RX DCS stayed silent (reported by a WaveX user, thank you).
 - **Shorter squelch tail on CTCSS and DCS channels:** when the other radio's tone or code ends, the speaker shuts after two looks instead of fifteen.
