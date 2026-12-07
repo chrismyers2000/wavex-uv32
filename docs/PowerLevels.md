@@ -1,6 +1,6 @@
 # Transmit power levels
 
-WaveX gives the UV-32 six transmit power levels: **0.1W, 0.5W, 1W, 2.5W, 5W and 10W**. Each one is a value of the radio chip's power register, picked from the measurements on this page. The values were measured on **one UV-32** (BK4819 chip) with a charged battery, so your radio will be close to these numbers, not exactly on them.
+WaveX gives the UV-32 six transmit power levels: **0.1W, 0.5W, 1W, 2.5W, 5W and 10W**. Each one is a value of the radio chip's power register, picked from the measurements on this page. The values were measured on **one UV-32** (BK4819 chip) with its battery 72 % or more charged, so your radio will be close to these numbers, not exactly on them.
 
 > **10W means "as much as the radio gives".** No band reached 10 W on the test radio; on every band the 10W level is the highest output measured there (see [Maximum output](#maximum-output)).
 

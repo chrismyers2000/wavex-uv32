@@ -1,5 +1,5 @@
 /* 8.5f: six transmit power levels, 0.1 W to 10 W, as register 0x36 values per band (bias in the top
- * byte, gain below). Measured on one UV-32 (4819 chip) with a charged battery, through 30 + 40 dB of
+ * byte, gain below). Measured on one UV-32 (4819 chip) with the battery 72 % or more charged, through 30 + 40 dB of
  * attenuators (loss measured at each frequency) into a tinySA, at 144, 151.82, 220, 433 and 462 MHz:
  * other radios will be close, not exact.
  * Frequencies are in 10 Hz units, as everywhere in main.c. */
