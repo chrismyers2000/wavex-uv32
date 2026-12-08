@@ -1,51 +1,54 @@
 # Transmit power levels
 
-WaveX gives the UV-32 six transmit power levels: **0.1W, 0.5W, 1W, 2.5W, 5W and 10W**. Each one is a value of the radio chip's power register, picked from the measurements on this page. The values were measured on **one UV-32** (BK4819 chip) with its battery 72 % or more charged, so your radio will be close to these numbers, not exactly on them.
+WaveX gives the UV-32 six transmit power levels: **0.1W, 0.5W, 1W, 2.5W, 5W and 10W**. Each is a value of the radio chip's power register (0x36), chosen from measurements on **one UV-32** (BK4819 chip). Your radio will be close to these numbers, not exactly on them.
 
-> **10W means "as much as the radio gives".** No band reached 10 W on the test radio; on every band the 10W level is the highest output measured there (see [Maximum output](#maximum-output)).
+> **10W means "as much as the radio gives".** No band reached 10 W on the test radio: the most was 5.24 W at 144 MHz and 8.54 W at 433 MHz.
 
-## Contents
+**On this page:** [At a glance](#at-a-glance) · [Stock vs WaveX](#stock-vs-wavex) · [How accurate are they?](#how-accurate-are-they) · [How the power register works](#how-the-power-register-works) · [Method and data](#method-and-data)
 
-- [The levels WaveX uses](#the-levels-wavex-uses)
-  - [Compared with the stock firmware](#compared-with-the-stock-firmware)
-- [Maximum output](#maximum-output)
-- [How the power register works](#how-the-power-register-works)
-- [Bias: the main power control](#bias-the-main-power-control)
-- [Gain: the drive into the amplifier](#gain-the-drive-into-the-amplifier)
-- [How it was measured](#how-it-was-measured)
-- [All the data](#all-the-data)
+## At a glance
 
-## The levels WaveX uses
+What each level measured on the test radio. WaveX uses the column for the range you transmit in.
 
-Register 0x36 value and measured output for each level. One row per test frequency; WaveX uses the row of the nearest measured band for the frequency you transmit on.
+| Level | 136–148 MHz<br><sub>measured at 144</sub> | 148–197 MHz<br><sub>measured at 151.82</sub> | 197–330 MHz<br><sub>measured at 220</sub> | 330–450 MHz<br><sub>measured at 433</sub> | 450–520 MHz<br><sub>measured at 462</sub> |
+|---|---:|---:|---:|---:|---:|
+| **0.1W** | 110 mW | 102 mW | 103 mW | 104 mW | 98 mW |
+| **0.5W** | 502 mW | 532 mW | 503 mW | 520 mW | 490 mW |
+| **1W** | 1.00 W | 1.02 W | 1.01 W | 1.04 W | 979 mW |
+| **2.5W** | 2.52 W | 2.51 W | 2.54 W | 2.59 W | 2.46 W |
+| **5W** | 5.20 W | 5.32 W | 5.07 W | 5.16 W | 4.90 W |
+| **10W** | 5.24 W | 7.51 W | 6.34 W | 8.54 W | 8.06 W |
+
+<details><summary><b>Register values</b> (register 0x36, per level and band)</summary>
 
 | Level | 144 MHz | 151.82 MHz | 220 MHz | 433 MHz | 462 MHz |
 |---|---:|---:|---:|---:|---:|
-| **0.1W** | `0x48D7`<br>110 mW | `0x46D7`<br>102 mW | `0x00C7`<br>103 mW | `0x41D7`<br>104 mW | `0x3FD7`<br>98 mW |
-| **0.5W** | `0x5BD7`<br>502 mW | `0x58D7`<br>532 mW | `0x5CC7`<br>503 mW | `0x59D7`<br>520 mW | `0x53D7`<br>490 mW |
-| **1W** | `0x67D7`<br>1.00 W | `0x65D7`<br>1.02 W | `0x73D7`<br>1.01 W | `0x69D7`<br>1.04 W | `0x63D7`<br>979 mW |
-| **2.5W** | `0x7FD7`<br>2.52 W | `0x80D7`<br>2.51 W | `0xA3D7`<br>2.54 W | `0x91D7`<br>2.59 W | `0x86D7`<br>2.46 W |
-| **5W** | `0xA0D7`<br>5.20 W | `0xA0D7`<br>5.32 W | `0xE1D7`<br>5.07 W | `0xC4D7`<br>5.16 W | `0xB6D7`<br>4.90 W |
-| **10W** | `0x9CFF`<br>5.24 W | `0xE0D7`<br>7.51 W | `0xF4C7`<br>6.34 W | `0xF8D7`<br>8.54 W | `0xF8FF`<br>8.06 W |
+| **0.1W** | `0x48D7` | `0x46D7` | `0x00C7` | `0x41D7` | `0x3FD7` |
+| **0.5W** | `0x5BD7` | `0x58D7` | `0x5CC7` | `0x59D7` | `0x53D7` |
+| **1W** | `0x67D7` | `0x65D7` | `0x73D7` | `0x69D7` | `0x63D7` |
+| **2.5W** | `0x7FD7` | `0x80D7` | `0xA3D7` | `0x91D7` | `0x86D7` |
+| **5W** | `0xA0D7` | `0xA0D7` | `0xE1D7` | `0xC4D7` | `0xB6D7` |
+| **10W** | `0x9CFF` | `0xE0D7` | `0xF4C7` | `0xF8D7` | `0xF8FF` |
 
-Which column WaveX uses:
+</details>
 
-| You transmit on | Values from |
-|---|---|
-| 136-148 MHz | 144 MHz |
-| 148-197 MHz | 151.82 MHz |
-| 197-330 MHz | 220 MHz |
-| 330-450 MHz | 433 MHz |
-| 450-520 MHz | 462 MHz |
+## Stock vs WaveX
 
-### Compared with the stock firmware
-
-The stock firmware has three levels, with one register value for each on every band. Both sets were keyed through the finished firmware on the same day and battery (each value is the median of its key-ups: 1 to 5 per setting):
+The stock firmware had three levels, with one register value each on every band. Each line below is one level, followed across the bands: the WaveX levels stay level, the stock ones wander.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="img/power/stock-vs-wavex-dark.svg">
   <img alt="Stock Low, Mid and High against the six WaveX levels, per band" src="img/power/stock-vs-wavex-light.svg">
 </picture>
+
+- **Stock Low** gave 577 mW to 919 mW depending on the band. WaveX **1W** is within 0.6 dB of 1 W on every band.
+- **Stock Mid** gave anything from 1.82 W to 4.03 W. WaveX **2.5W** and **5W** split that range into two steps that land in the same place on every band.
+- **Stock High** left power unused on 220 MHz (+2.5 dB with WaveX 10W), 433 MHz (+1.5 dB with WaveX 10W), 462 MHz (+1.0 dB with WaveX 10W). On 144 MHz and 151.82 MHz both reach the band's maximum.
+- **0.1W and 0.5W are new.** The stock firmware could not go below Low.
+
+<details><summary><b>The numbers behind the chart</b></summary>
+
+Keyed through the finished firmware on one day and battery; each value is the median of 1 to 5 key-ups. The top end is a little lower than in [At a glance](#at-a-glance) because the battery was weaker that day.
 
 | | 144 MHz | 151.82 MHz | 220 MHz | 433 MHz | 462 MHz |
 |---|---:|---:|---:|---:|---:|
@@ -59,23 +62,27 @@ The stock firmware has three levels, with one register value for each on every b
 | **WaveX 5W** | 4.54 W | 4.59 W | 4.55 W | 4.66 W | 4.43 W |
 | **WaveX 10W** | 4.54 W | 6.48 W | 6.43 W | 6.59 W | 6.26 W |
 
-- **Stock Low** gave 577 mW to 919 mW depending on the band; **WaveX 1W** is within 0.6 dB of 1 W on every band.
-- **Stock Mid** gave anything from 1.82 W to 4.03 W; WaveX 2.5W and 5W split that range into two steps that land in the same place on every band.
-- **Stock High** left power unused on 220 MHz (+2.5 dB with WaveX 10W), 433 MHz (+1.5 dB with WaveX 10W), 462 MHz (+1.0 dB with WaveX 10W). On 144 MHz and 151.82 MHz both are at the band's ceiling and give the same output, within the meter's 0.5 dB steps.
-- **0.1W and 0.5W are new**: the stock firmware could not go below Low.
+</details>
 
-These numbers are lower at the top than the main tables because the battery was weaker on the day (see [Battery charge moves the top end](#battery-charge-moves-the-top-end)).
+## How accurate are they?
 
-How close each level came to its target (0 dB = exactly on target; ±1 dB is about ±25 % in watts):
+- **On target:** 0.1W to 5W are within 0.5 dB of their target on every band (1 dB is about 25 % in watts).
+- **They repeat:** every chosen value was keyed again at the end; 0.1W to 2.5W came back within 0.5 dB.
+- **The battery moves the top end:** at about 50 % charge, 10W was 0.2 to 1.3 dB lower. The low levels do not change.
+- **One radio:** another UV-32 will be close, not exact.
+
+<details><summary><b>Chart: each level against its target</b></summary>
+
+0 dB = exactly on target.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="img/power/levels-error-dark.svg">
   <img alt="Measured output minus target in dB for each level and band" src="img/power/levels-error-light.svg">
 </picture>
 
-### Do the values repeat?
+</details>
 
-Every chosen register was keyed again at the end of the run. 0.1W to 2.5W came back within 0.5 dB (about ±12 % in watts). 5W and 10W depend on the battery (next section).
+<details><summary><b>Table: first reading → repeat</b></summary>
 
 | Band | 0.1W | 0.5W | 1W | 2.5W |
 |---|---:|---:|---:|---:|
@@ -85,13 +92,13 @@ Every chosen register was keyed again at the end of the run. 0.1W to 2.5W came b
 | 433 MHz | 104 mW → 103 mW | 520 mW → 516 mW | 1.04 W → 1.03 W | 2.59 W → 2.59 W |
 | 462 MHz | 98 mW → 97 mW | 490 mW → 487 mW | 979 mW → 972 mW | 2.46 W → 2.44 W |
 
-(first reading → repeat)
+</details>
 
-### Battery charge moves the top end
+<details><summary><b>Table: 10W at different battery charge</b></summary>
 
-The low levels do not depend on the battery, but the maximum does. The same 10W registers, with the battery at different charge (the first sweep started with a full battery and was at 72 % or more for every chosen value):
+The first sweep started with a full battery and was at 72 % or more for every chosen value.
 
-| Band | Register | First sweep | Battery 72 % | Battery about 50 % |
+| Band | 10W register | First sweep | Battery 72 % | Battery about 50 % |
 |---|---|---:|---:|---:|
 | 144 MHz | `0x9CFF` | 5.24 W | 4.44 W | 4.28 W |
 | 151.82 MHz | `0xE0D7` | 7.51 W | 6.36 W | 6.14 W |
@@ -99,28 +106,9 @@ The low levels do not depend on the battery, but the maximum does. The same 10W 
 | 433 MHz | `0xF8D7` | 8.54 W | 6.45 W | 6.26 W |
 | 462 MHz | `0xF8FF` | 8.06 W | 6.88 W | 5.96 W |
 
-## Maximum output
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="img/power/max-dark.svg">
-  <img alt="Maximum measured output per band" src="img/power/max-light.svg">
-</picture>
-
-| Band | Maximum | Register WaveX uses (lowest that reaches the maximum) |
-|---|---:|---|
-| 144 MHz | 5.24 W | `0x9CFF` |
-| 151.82 MHz | 7.51 W | `0xE0D7` |
-| 220 MHz | 6.34 W | `0xF4C7` |
-| 433 MHz | 8.54 W | `0xF8D7` |
-| 462 MHz | 8.06 W | `0xF8FF` |
-
-Past that point more bias or more gain changes nothing: the power amplifier is giving all it can.
-
-For what the stock firmware's three values give, see [Compared with the stock firmware](#compared-with-the-stock-firmware).
+</details>
 
 ## How the power register works
-
-The BK4819 chip's register **0x36** sets the transmit power. Its two bytes do different jobs:
 
 ```
  bit  15 ............ 8 | 7 | 6 | 5  4  3 | 2  1  0
@@ -128,47 +116,42 @@ The BK4819 chip's register **0x36** sets the transmit power. Its two bytes do di
                          | on|   | (0-7)   | (0-7)
 ```
 
-- **Bias** (high byte) sets how hard the radio's power amplifier is turned on. It is the main power control.
-- **Bit 7** switches the amplifier output on. With it clear, nothing is transmitted.
-- **Gain 1 and gain 2** set two driver stages inside the chip, which feed the amplifier.
-- **Bit 6** is set in every stock value; its job is not known.
+- **Bias** (high byte) sets how hard the power amplifier is turned on. It is the main power control.
+- **Bit 7** switches the amplifier output on. **Bit 6** is set in every stock value; its job is not known.
+- **Gain 1 and gain 2** set two driver stages that feed the amplifier. `D7` = gain 1 at 2, gain 2 at 7 (as stock Low); `FF` = both at 7.
 
-The stock firmware used `0x64D7` (Low), `0x96FF` (Mid) and `0xC8FF` (High). `D7` is gain 1 = 2, gain 2 = 7; `FF` is both gains at 7, the most drive there is.
-
-## Bias: the main power control
-
-Output against the bias byte, gain byte `D7`, every 8 steps from `0x00` to `0xFF`. Dashed lines are the six levels' targets.
+Output against bias, gain byte `D7`:
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="img/power/bias-d7-dark.svg">
   <img alt="Output in watts against the bias byte for five frequencies" src="img/power/bias-d7-light.svg">
 </picture>
 
-- **144 and 151.82 MHz:** nothing comes out below bias `0x40`; from there the output rises steadily, then stops at the band's maximum.
-- **220 MHz:** about 0.75 W comes out even at bias `0x00`. Bias only starts to matter above `0x68`. The UV-32 is not built for this band; the low levels there come from the gain bits instead (next section).
+- **144 and 151.82 MHz:** nothing below bias `0x40`, then a steady rise up to the band's maximum.
 - **433 and 462 MHz:** a floor of 60-80 mW at low bias, then a steady rise.
+- **220 MHz:** about 0.75 W comes out even at bias `0x00`, so its 0.1W and 0.5W use lower gain bits instead.
+- **The top:** 144 MHz 5.24 W, 151.82 MHz 7.51 W, 220 MHz 6.34 W, 433 MHz 8.54 W, 462 MHz 8.06 W. Past that, more bias or gain changes nothing: the amplifier is at its limit.
 
-The same sweep with gain byte `FF` (dashed) next to `D7` (solid):
+<details><summary><b>Chart: gain <code>D7</code> against <code>FF</code></b></summary>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="img/power/bias-d7-ff-dark.svg">
   <img alt="D7 against FF for each frequency" src="img/power/bias-d7-ff-light.svg">
 </picture>
+More drive (`FF`) only raises the floor at low bias. In the middle the two are within about 1 dB, and they reach the same maximum.
 
-More drive (`FF`) only raises the **floor** at low bias, where signal leaks through the nearly-off amplifier. In the middle the two are within about 1 dB, and at the top they reach the same ceiling: more drive gives no more power once the amplifier is at its limit.
+</details>
 
-## Gain: the drive into the amplifier
+<details><summary><b>Chart: the gain map</b> (all 64 gain combinations)</summary>
 
-All 64 combinations of gain 1 and gain 2, at bias `0x00` (amplifier nearly off) and bias `0x80` (half on). Bits 7 and 6 set, as in the stock values.
+At bias `0x00` (amplifier nearly off) and `0x80` (half on). The gain bits are what make the lowest levels possible on 220, 433 and 462 MHz.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="img/power/gain-map-dark.svg">
   <img alt="Output for every gain 1 and gain 2 combination at bias 0x00 and 0x80" src="img/power/gain-map-light.svg">
 </picture>
 
-The gain bits are what make the lowest levels possible on 220, 433 and 462 MHz, where bias alone cannot get the output down far enough.
-
-Bit 6 clear, at 433 MHz (same value with bit 6 set in brackets):
+Bit 6 clear at 433 MHz, against the same value with bit 6 set:
 
 | Register | Output | With bit 6 set |
 |---|---:|---:|
@@ -177,11 +160,15 @@ Bit 6 clear, at 433 MHz (same value with bit 6 set in brackets):
 | `0x0097` | 65 mW | 72 mW (`0x00D7`) |
 | `0x00BF` | 184 mW | 200 mW (`0x00FF`) |
 
-## How it was measured
+</details>
 
-- **Radio:** one UV-32 (BK4819), battery charged before the run; on a charger for the later part, which did not keep up: the battery fell to about 50 % by the end (the battery % of every key-up is in the data). Test firmware set register 0x36 directly and keyed a plain carrier for 1.5 s per value; one key-up per value.
-- **Meter:** tinySA Ultra, firmware v1.4-345 after its LEVEL CAL, zero span on the test frequency, RBW 30 kHz, internal attenuator 0 dB. Its readings come in steps of about 0.5 dB, which is why some curves climb in small stairs. A repeat with its internal 10 dB attenuator gave the same 5.24 W at the 144 MHz ceiling, so the meter was not overloaded.
-- **Attenuators:** 30 dB + 40 dB in series between radio and meter. Their loss was measured at each frequency with a steady HackRF carrier: reference straight into the tinySA, then through each attenuator. The output on this page is the tinySA reading plus that loss.
+## Method and data
+
+<details><summary><b>How it was measured</b></summary>
+
+- **Radio:** one UV-32 (BK4819). Test firmware set register 0x36 directly and keyed a plain carrier for 1.5 s per value. The battery was charged before the run and fell to about 50 % by the end (the battery % of every key-up is in the data).
+- **Meter:** tinySA Ultra, firmware v1.4-345 after its LEVEL CAL, zero span, RBW 30 kHz, internal attenuator 0 dB. Readings come in steps of about 0.5 dB. A repeat with its 10 dB attenuator gave the same reading at the 144 MHz maximum, so it was not overloaded.
+- **Attenuators:** 30 dB + 40 dB in series. Their loss was measured at each frequency with a steady HackRF carrier (straight into the tinySA, then through each attenuator); output = tinySA reading + loss.
 
 | Frequency | 30 dB attenuator | 40 dB attenuator | Both in series (used) |
 |---|---:|---:|---:|
@@ -190,13 +177,13 @@ Bit 6 clear, at 433 MHz (same value with bit 6 set in brackets):
 | 433 MHz | 30.1 dB | 40.0 dB | 69.0 dB |
 | 462 MHz | 30.0 dB | 40.0 dB | 69.5 dB |
 
-151.82 MHz uses the 144 MHz loss (69.1 dB). One 433 MHz reference reading came out 6 dB high and was repeated; the repeat agreed with the other frequencies and is the one used.
+151.82 MHz uses the 144 MHz loss. One 433 MHz reference read 6 dB high and was repeated; the repeat is used.
 
 - **Frequencies:** 144, 151.82 (MURS channel 1), 220, 433 and 462 MHz.
-- **Repeats:** where a register was measured more than once, the readings are averaged (in dB). Repeats agreed within 0.5 dB, except at the top end, which falls as the battery drains.
-- **Shots:** 1397 key-ups in all.
+- **Repeats:** a register measured more than once is averaged in dB.
+- **Shots:** 1397 key-ups for the register sweeps, plus the checks through the finished firmware.
 
-## All the data
+</details>
 
 Every reading is in [`data/power_levels.csv`](data/power_levels.csv) (one row per key-up: frequency, register, bias, gain byte, raw tinySA dBm, attenuator loss, output dBm and W, kind of shot, battery %). The tables below are the same data, laid out. The key-ups through the finished firmware (six levels and the stock values) are in [`data/firmware_check.csv`](data/firmware_check.csv).
 
