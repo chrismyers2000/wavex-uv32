@@ -132,24 +132,23 @@ Output against bias, gain byte `D7`:
 - **220 MHz:** about 0.75 W comes out even at bias `0x00`, so its 0.1W and 0.5W use lower gain bits instead.
 - **The top:** 144 MHz 5.24 W, 151.82 MHz 7.51 W, 220 MHz 6.34 W, 433 MHz 8.54 W, 462 MHz 8.06 W. Past that, more bias or gain changes nothing: the amplifier is at its limit.
 
-<details><summary><b>Chart: gain <code>D7</code> against <code>FF</code></b></summary>
+Gain `D7` (solid) against `FF` (dashed):
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="img/power/bias-d7-ff-dark.svg">
   <img alt="D7 against FF for each frequency" src="img/power/bias-d7-ff-light.svg">
 </picture>
+
 More drive (`FF`) only raises the floor at low bias. In the middle the two are within about 1 dB, and they reach the same maximum.
 
-</details>
-
-<details><summary><b>Chart: the gain map</b> (all 64 gain combinations)</summary>
-
-At bias `0x00` (amplifier nearly off) and `0x80` (half on). The gain bits are what make the lowest levels possible on 220, 433 and 462 MHz.
+The gain map: all 64 gain combinations at bias `0x00` (amplifier nearly off) and `0x80` (half on). The gain bits are what make the lowest levels possible on 220, 433 and 462 MHz.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="img/power/gain-map-dark.svg">
   <img alt="Output for every gain 1 and gain 2 combination at bias 0x00 and 0x80" src="img/power/gain-map-light.svg">
 </picture>
+
+<details><summary><b>Bit 6</b> (clear against set, at 433 MHz)</summary>
 
 Bit 6 clear at 433 MHz, against the same value with bit 6 set:
 
