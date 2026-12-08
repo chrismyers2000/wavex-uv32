@@ -10,7 +10,7 @@
 #define PL_1W 2u                                   /* the default, and the cap wherever power is forced low */
 static const char *const pl_name[PL_N] = { "0.1W", "0.5W", "1W", "2.5W", "5W", "10W" };
 /* rows: 136-148 MHz (measured at 144), 148-197 (151.82, MURS), 197-330 (220), 330-450 (433), 450-520 (462).
- * 10W is each band's highest output on the test radio (no band reached 10 W); see docs/PowerLevels.md. */
+ * 10W is each band's highest output on the test radio (no band reached 10 W); see docs/POWERLEVELS.md. */
 static const uint16_t pl_tab[5][PL_N] = {
     { 0x48D7, 0x5BD7, 0x67D7, 0x7FD7, 0xA0D7, 0x9CFF },
     { 0x46D7, 0x58D7, 0x65D7, 0x80D7, 0xA0D7, 0xE0D7 },

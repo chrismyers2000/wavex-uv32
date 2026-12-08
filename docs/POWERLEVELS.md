@@ -7,6 +7,7 @@ WaveX gives the UV-32 six transmit power levels: **0.1W, 0.5W, 1W, 2.5W, 5W and 
 ## Contents
 
 - [The levels WaveX uses](#the-levels-wavex-uses)
+  - [Compared with the stock firmware](#compared-with-the-stock-firmware)
 - [Maximum output](#maximum-output)
 - [How the power register works](#how-the-power-register-works)
 - [Bias: the main power control](#bias-the-main-power-control)
@@ -36,6 +37,34 @@ Which column WaveX uses:
 | 197-330 MHz | 220 MHz |
 | 330-450 MHz | 433 MHz |
 | 450-520 MHz | 462 MHz |
+
+### Compared with the stock firmware
+
+The stock firmware has three levels, with one register value for each on every band. Both sets were keyed through the finished firmware, one after the other, on the same day and battery:
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="img/power/stock-vs-wavex-dark.svg">
+  <img alt="Stock Low, Mid and High against the six WaveX levels, per band" src="img/power/stock-vs-wavex-light.svg">
+</picture>
+
+| | 144 MHz | 151.82 MHz | 220 MHz | 433 MHz | 462 MHz |
+|---|---:|---:|---:|---:|---:|
+| Stock Low `0x64D7` | 801 mW | 919 mW | 577 mW | 744 mW | 891 mW |
+| Stock Mid `0x96FF` | 4.02 W | 3.66 W | 1.82 W | 2.35 W | 2.82 W |
+| Stock High `0xC8FF` | 4.51 W | 5.80 W | 3.64 W | 4.70 W | 5.01 W |
+| **WaveX 0.1W** | 90 mW | 82 mW | 102 mW | 93 mW | 88 mW |
+| **WaveX 0.5W** | 509 mW | 460 mW | 511 mW | 466 mW | 444 mW |
+| **WaveX 1W** | 1.02 W | 919 mW | 1.02 W | 931 mW | 885 mW |
+| **WaveX 2.5W** | 2.27 W | 2.31 W | 2.28 W | 2.34 W | 2.22 W |
+| **WaveX 5W** | 4.54 W | 4.60 W | 4.55 W | 4.66 W | 4.43 W |
+| **WaveX 10W** | 4.04 W | 6.50 W | 6.43 W | 6.59 W | 6.26 W |
+
+- **Stock Low** gave 577 mW to 919 mW depending on the band; **WaveX 1W** is within 0.6 dB of 1 W on every band.
+- **Stock Mid** gave anything from 1.82 W to 4.02 W; WaveX 2.5W and 5W split that range into two steps that land in the same place on every band.
+- **Stock High** left power unused on 220 MHz (+2.5 dB with WaveX 10W), 433 MHz (+1.5 dB with WaveX 10W), 462 MHz (+1.0 dB with WaveX 10W). On 144 MHz and 151.82 MHz both are at the band's ceiling: the readings differ by about one step of the meter (0.5 dB), one key-up each.
+- **0.1W and 0.5W are new**: the stock firmware could not go below Low.
+
+These numbers are lower at the top than the main tables because the battery was weaker on the day (see [Battery charge moves the top end](#battery-charge-moves-the-top-end)).
 
 How close each level came to its target (0 dB = exactly on target; ±1 dB is about ±25 % in watts):
 
@@ -87,13 +116,7 @@ The low levels do not depend on the battery, but the maximum does. The same 10W 
 
 Past that point more bias or more gain changes nothing: the power amplifier is giving all it can.
 
-For comparison, what the stock firmware's three values give on the test radio (≈ = between two measured bias values, interpolated in dB):
-
-| Stock value | 144 MHz | 151.82 MHz | 220 MHz | 433 MHz | 462 MHz |
-|---|---:|---:|---:|---:|---:|
-| Low `0x64D7` | 966 mW | 912 mW | ≈ 748 mW | ≈ 806 mW | 979 mW |
-| Mid `0x96FF` | 4.67 W | ≈ 3.99 W | ≈ 1.82 W | ≈ 2.53 W | ≈ 3.03 W |
-| High `0xC8FF` | 5.24 W | 6.69 W | 3.75 W | 4.77 W | 5.70 W |
+For what the stock firmware's three values give, see [Compared with the stock firmware](#compared-with-the-stock-firmware).
 
 ## How the power register works
 
@@ -175,7 +198,7 @@ Bit 6 clear, at 433 MHz (same value with bit 6 set in brackets):
 
 ## All the data
 
-Every reading is in [`data/power_levels.csv`](data/power_levels.csv) (one row per key-up: frequency, register, bias, gain byte, raw tinySA dBm, attenuator loss, output dBm and W, kind of shot, battery %). The tables below are the same data, laid out.
+Every reading is in [`data/power_levels.csv`](data/power_levels.csv) (one row per key-up: frequency, register, bias, gain byte, raw tinySA dBm, attenuator loss, output dBm and W, kind of shot, battery %). The tables below are the same data, laid out. The key-ups through the finished firmware (six levels and the stock values) are in [`data/firmware_check.csv`](data/firmware_check.csv).
 
 <details><summary><b>Bias sweep, every value</b> (output in watts)</summary>
 
