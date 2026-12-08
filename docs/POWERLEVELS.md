@@ -11,7 +11,7 @@ WaveX gives the UV-32 six transmit power levels: **0.1W, 0.5W, 1W, 2.5W, 5W and 
 What moves it:
 
 - **Frequency.** The same setting gave 5.24 W to 8.54 W depending on the band (measured).
-- **Battery charge.** At about 50 % charge, the top end was 0.2 to 1.3 dB lower than with a charged battery (measured). An old or worn battery sags more under load.
+- **Battery charge.** At about 50 % charge, the top end was 0.9 to 1.3 dB lower than with a charged battery (measured). An old or worn battery sags more under load.
 - **Filtering and matching inside the radio.** After the power amplifier, the signal goes through matching networks and a low-pass filter that removes harmonics. These are designed for the 2 m and 70 cm bands, so output falls away from the frequencies they are tuned for (general radio design, not measured on its own here).
 - **The antenna.** Power is quoted into a perfect 50 Ω load. A poorly matched antenna reflects part of it back.
 - **Heat.** A long transmission warms the amplifier and output can drop (not measured here: each key-up was 1.5 s).
@@ -39,7 +39,7 @@ What each level measured on the test radio. WaveX uses the column for the range 
 | **1W** | `0x67D7` | `0x65D7` | `0x73D7` | `0x69D7` | `0x63D7` |
 | **2.5W** | `0x7FD7` | `0x80D7` | `0xA3D7` | `0x91D7` | `0x86D7` |
 | **5W** | `0xA0D7` | `0xA0D7` | `0xE1D7` | `0xC4D7` | `0xB6D7` |
-| **10W** | `0x9CFF` | `0xE0D7` | `0xF4C7` | `0xF8D7` | `0xF8FF` |
+| **10W** | `0xC0D7` | `0xFFD7` | `0xFFC7` | `0xFFD7` | `0xF8FF` |
 
 </details>
 
@@ -54,7 +54,7 @@ The stock firmware had three levels, with one register value each on every band.
 
 - **Stock Low** gave 577 mW to 919 mW depending on the band. WaveX **1W** is within 0.5 dB of 1 W on every band.
 - **Stock Mid** gave anything from 1.82 W to 4.03 W. WaveX **2.5W** and **5W** split that range into two steps that land in the same place on every band.
-- **Stock High** left power unused on 220 MHz (+2.3 dB with WaveX 10W), 433 MHz (+1.5 dB with WaveX 10W), 462 MHz (+1.0 dB with WaveX 10W). On 144 MHz and 151.82 MHz both reach the band's maximum.
+- **Stock High** left power unused on 220 MHz (+2.0 dB with WaveX 10W), 433 MHz (+1.5 dB with WaveX 10W), 462 MHz (+1.0 dB with WaveX 10W). On 144 MHz and 151.82 MHz both reach the band's maximum.
 - **0.1W and 0.5W are new.** The stock firmware could not go below Low.
 
 <details><summary><b>The numbers behind the chart</b></summary>
@@ -71,7 +71,7 @@ Keyed through the finished firmware on one day and battery; each value is the me
 | **WaveX 1W** | 1.02 W | 932 mW | 973 mW | 941 mW | 891 mW |
 | **WaveX 2.5W** | 2.27 W | 2.31 W | 2.31 W | 2.36 W | 2.24 W |
 | **WaveX 5W** | 4.54 W | 4.60 W | 4.60 W | 4.71 W | 4.47 W |
-| **WaveX 10W** | 4.52 W | 6.50 W | 6.14 W | 6.66 W | 6.31 W |
+| **WaveX 10W** | 4.54 W | 6.50 W | 5.77 W | 6.64 W | 6.31 W |
 
 </details>
 
@@ -79,7 +79,7 @@ Keyed through the finished firmware on one day and battery; each value is the me
 
 - **On target:** 0.1W to 5W are within 0.5 dB of their target on every band (1 dB is about 25 % in watts).
 - **They repeat:** every chosen value was keyed again at the end; 0.1W to 2.5W came back within 0.5 dB.
-- **The battery moves the top end:** at about 50 % charge, 10W was 0.2 to 1.3 dB lower. The low levels do not change.
+- **The battery moves the top end:** at about 50 % charge, 10W was 0.9 to 1.3 dB lower. The low levels do not change.
 - **One radio:** another UV-32 will be close, not exact.
 
 <details><summary><b>Chart: each level against its target</b></summary>
@@ -111,10 +111,10 @@ The first sweep started with a full battery and was at 72 % or more for every ch
 
 | Band | 10W register | First sweep | Battery 72 % | Battery about 50 % |
 |---|---|---:|---:|---:|
-| 144 MHz | `0x9CFF` | 5.24 W | 4.44 W | 4.28 W |
-| 151.82 MHz | `0xE0D7` | 7.51 W | 6.36 W | 6.14 W |
-| 220 MHz | `0xF4C7` | 6.34 W | 6.34 W | 6.11 W |
-| 433 MHz | `0xF8D7` | 8.54 W | 6.45 W | 6.26 W |
+| 144 MHz | `0xC0D7` | 5.24 W | – | 4.25 W |
+| 151.82 MHz | `0xFFD7` | 7.51 W | – | 6.14 W |
+| 220 MHz | `0xFFC7` | 6.34 W | – | – |
+| 433 MHz | `0xFFD7` | 8.54 W | – | 6.26 W |
 | 462 MHz | `0xF8FF` | 8.06 W | 6.88 W | 5.96 W |
 
 </details>

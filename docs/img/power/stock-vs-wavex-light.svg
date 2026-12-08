@@ -584,8 +584,8 @@ L 487.335168 71.816917
 " clip-path="url(#p29cdb829ac)" style="fill: none; stroke: #c5cbd1; stroke-width: 0.7; stroke-linecap: square"/>
    </g>
    <g id="line2d_26">
-    <path d="M 474.158592 47.787925 
-L 487.335168 47.787925 
+    <path d="M 474.158592 47.789452 
+L 487.335168 47.789452 
 " clip-path="url(#p29cdb829ac)" style="fill: none; stroke: #c5cbd1; stroke-width: 0.7; stroke-linecap: square"/>
    </g>
    <g id="line2d_27">
@@ -702,18 +702,18 @@ L 466.62912 69.967952
     </g>
    </g>
    <g id="line2d_35">
-    <path d="M 90.15552 69.183515 
+    <path d="M 90.15552 68.953153 
 L 184.27392 45.849659 
-L 278.39232 49.52196 
-L 372.51072 44.321097 
-L 466.62912 47.787925 
+L 278.39232 53.519363 
+L 372.51072 44.554389 
+L 466.62912 47.789452 
 " clip-path="url(#p29cdb829ac)" style="fill: none; stroke: #257de0; stroke-width: 2; stroke-linecap: square"/>
     <g clip-path="url(#p29cdb829ac)">
-     <use xlink:href="#m9169ec1438" x="90.15552" y="69.183515" style="fill: #257de0; stroke: #ffffff; stroke-width: 1.5"/>
+     <use xlink:href="#m9169ec1438" x="90.15552" y="68.953153" style="fill: #257de0; stroke: #ffffff; stroke-width: 1.5"/>
      <use xlink:href="#m9169ec1438" x="184.27392" y="45.849659" style="fill: #257de0; stroke: #ffffff; stroke-width: 1.5"/>
-     <use xlink:href="#m9169ec1438" x="278.39232" y="49.52196" style="fill: #257de0; stroke: #ffffff; stroke-width: 1.5"/>
-     <use xlink:href="#m9169ec1438" x="372.51072" y="44.321097" style="fill: #257de0; stroke: #ffffff; stroke-width: 1.5"/>
-     <use xlink:href="#m9169ec1438" x="466.62912" y="47.787925" style="fill: #257de0; stroke: #ffffff; stroke-width: 1.5"/>
+     <use xlink:href="#m9169ec1438" x="278.39232" y="53.519363" style="fill: #257de0; stroke: #ffffff; stroke-width: 1.5"/>
+     <use xlink:href="#m9169ec1438" x="372.51072" y="44.554389" style="fill: #257de0; stroke: #ffffff; stroke-width: 1.5"/>
+     <use xlink:href="#m9169ec1438" x="466.62912" y="47.789452" style="fill: #257de0; stroke: #ffffff; stroke-width: 1.5"/>
     </g>
    </g>
    <g id="text_12">
@@ -759,7 +759,7 @@ L 466.62912 47.787925
    </g>
    <g id="text_17">
     <!-- 10W -->
-    <g style="fill: #1f2328" transform="translate(491.099904 50.125816) scale(0.09 -0.09)">
+    <g style="fill: #1f2328" transform="translate(491.099904 50.127342) scale(0.09 -0.09)">
      <use xlink:href="#DejaVuSans-14"/>
      <use xlink:href="#DejaVuSans-13" transform="translate(63.625 0)"/>
      <use xlink:href="#DejaVuSans-3a" transform="translate(127.25 0)"/>

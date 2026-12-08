@@ -16,6 +16,8 @@ int main(void)
     assert(pl_reg(99, 46267500) == pl_tab[4][PL_1W]);
     assert(pl_reg(4, 14400000) == pl_tab[0][4] && pl_reg(0, 43300000) == pl_tab[3][0]);
     assert(pl_reg(5, 15182000) == pl_tab[1][5]);
+    for (unsigned b = 0; b < 5; b++)                  /* 10W never asks for less bias than 5W (it is the band's maximum) */
+        assert((pl_tab[b][5] >> 8) >= (pl_tab[b][4] >> 8));
     assert(!strcmp(pl_name[0], "0.1W") && !strcmp(pl_name[3], "2.5W") && !strcmp(pl_name[5], "10W"));
     printf("power_levels OK\n");
     return 0;
