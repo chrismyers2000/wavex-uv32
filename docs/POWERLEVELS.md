@@ -40,7 +40,7 @@ Which column WaveX uses:
 
 ### Compared with the stock firmware
 
-The stock firmware has three levels, with one register value for each on every band. Both sets were keyed through the finished firmware, one after the other, on the same day and battery:
+The stock firmware has three levels, with one register value for each on every band. Both sets were keyed through the finished firmware on the same day and battery (each value is the median of its key-ups: 1 to 5 per setting):
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="img/power/stock-vs-wavex-dark.svg">
@@ -49,19 +49,19 @@ The stock firmware has three levels, with one register value for each on every b
 
 | | 144 MHz | 151.82 MHz | 220 MHz | 433 MHz | 462 MHz |
 |---|---:|---:|---:|---:|---:|
-| Stock Low `0x64D7` | 801 mW | 919 mW | 577 mW | 744 mW | 891 mW |
-| Stock Mid `0x96FF` | 4.02 W | 3.66 W | 1.82 W | 2.35 W | 2.82 W |
-| Stock High `0xC8FF` | 4.51 W | 5.80 W | 3.64 W | 4.70 W | 5.01 W |
-| **WaveX 0.1W** | 90 mW | 82 mW | 102 mW | 93 mW | 88 mW |
-| **WaveX 0.5W** | 509 mW | 460 mW | 511 mW | 466 mW | 444 mW |
-| **WaveX 1W** | 1.02 W | 919 mW | 1.02 W | 931 mW | 885 mW |
-| **WaveX 2.5W** | 2.27 W | 2.31 W | 2.28 W | 2.34 W | 2.22 W |
-| **WaveX 5W** | 4.54 W | 4.60 W | 4.55 W | 4.66 W | 4.43 W |
-| **WaveX 10W** | 4.04 W | 6.50 W | 6.43 W | 6.59 W | 6.26 W |
+| Stock Low `0x64D7` | 807 mW | 919 mW | 577 mW | 744 mW | 891 mW |
+| Stock Mid `0x96FF` | 4.03 W | 3.66 W | 1.82 W | 2.35 W | 2.82 W |
+| Stock High `0xC8FF` | 4.52 W | 5.80 W | 3.64 W | 4.70 W | 5.01 W |
+| **WaveX 0.1W** | 90 mW | 87 mW | 102 mW | 93 mW | 88 mW |
+| **WaveX 0.5W** | 509 mW | 459 mW | 511 mW | 466 mW | 444 mW |
+| **WaveX 1W** | 1.02 W | 971 mW | 1.02 W | 931 mW | 885 mW |
+| **WaveX 2.5W** | 2.27 W | 2.30 W | 2.28 W | 2.34 W | 2.22 W |
+| **WaveX 5W** | 4.54 W | 4.59 W | 4.55 W | 4.66 W | 4.43 W |
+| **WaveX 10W** | 4.54 W | 6.48 W | 6.43 W | 6.59 W | 6.26 W |
 
 - **Stock Low** gave 577 mW to 919 mW depending on the band; **WaveX 1W** is within 0.6 dB of 1 W on every band.
-- **Stock Mid** gave anything from 1.82 W to 4.02 W; WaveX 2.5W and 5W split that range into two steps that land in the same place on every band.
-- **Stock High** left power unused on 220 MHz (+2.5 dB with WaveX 10W), 433 MHz (+1.5 dB with WaveX 10W), 462 MHz (+1.0 dB with WaveX 10W). On 144 MHz and 151.82 MHz both are at the band's ceiling: the readings differ by about one step of the meter (0.5 dB), one key-up each.
+- **Stock Mid** gave anything from 1.82 W to 4.03 W; WaveX 2.5W and 5W split that range into two steps that land in the same place on every band.
+- **Stock High** left power unused on 220 MHz (+2.5 dB with WaveX 10W), 433 MHz (+1.5 dB with WaveX 10W), 462 MHz (+1.0 dB with WaveX 10W). On 144 MHz and 151.82 MHz both are at the band's ceiling and give the same output, within the meter's 0.5 dB steps.
 - **0.1W and 0.5W are new**: the stock firmware could not go below Low.
 
 These numbers are lower at the top than the main tables because the battery was weaker on the day (see [Battery charge moves the top end](#battery-charge-moves-the-top-end)).
