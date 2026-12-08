@@ -28,7 +28,7 @@ static inline uint32_t pl_reg(uint32_t lvl, uint32_t f)
 }
 static inline uint32_t pl_from_old(uint32_t old)     /* 8.5e Low / Mid / High (0-2), also a channel's own power */
 {
-    return old == 1u ? 3u : old == 2u ? 4u : PL_1W;
+    return old == 1u ? 3u : old == 2u ? 5u : PL_1W;  /* Low 1W, Mid 2.5W, High 10W */
 }
 static inline uint32_t pl_cap(uint32_t lvl)          /* forced low: never above 1W, never raised */
 {
