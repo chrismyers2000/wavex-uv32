@@ -1,5 +1,11 @@
 # Changelog
 
+## 8.5f
+- **S-meter app reads the right dBm (#29):** it showed signals 20 dB too strong, so it said -82 dBm where Scope and Hunt said -102. All three now agree.
+- **Settings scrolls without flashing (#28, chrismyers2000):** moving through the list redraws only the rows that change instead of the whole screen. The screens look the same as before.
+- **UV-32 Link page fixed:** firmware updates over Bluetooth said "That is not UV-32 firmware" for every recent firmware file, and the page did not recognise the radio's hello from versions with a letter (8.5e). Both are fixed, and UV-32 Link is now on the website at wavexradio.com/link.
+- **Repeaters page:** reads lists with column names like "Frequency (MHz)", tab-separated files, and GMRS repeaters (they show under the 70 cm band in the REPEAT app).
+
 ## 8.5e
 - **Clearer transmit audio.** While you talk, the radio chip now uses its transmit filter setting, as the factory firmware does. The "Clear" sound mode used to keep its receive setting during transmit, which made voice sound raspy.
 - **Mic Auto.** Settings → Mic now goes 1 to 5, then **Auto**. Auto turns on the radio chip's voice compressor while you transmit: a soft voice is lifted, loud peaks are held below clipping, and quiet room noise isn't boosted. Received audio isn't affected, and APRS, MDC and roger tones skip it. The Mic setting starts at 4. Try Auto and see if you prefer it.

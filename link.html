@@ -627,7 +627,7 @@ function handle(line) {
     return;
   }
   if (/^(S;|c;|#UV32|R|OK$|ERR$|K$|X$)/.test(line)) talking = true;
-  if (!heardHello && /^#UV32 fw [\d.]+$/.test(line)) { heardHello = Date.now(); locked(); }
+  if (!heardHello && /^#UV32 fw \d+\.\d+[a-z]?$/.test(line)) { heardHello = Date.now(); locked(); }
   if (line.startsWith('S;')) { log('‹ ' + line, 'st'); status(line.split(';')); return; }
   if (line.startsWith('c;')) { chanLine(line.split(';')); return; }
   if (line.startsWith('#st')) return;
@@ -1007,9 +1007,9 @@ function crc16x(b) {                             // the flash page's own check (
   for (let i = 0; i < b.length; i++) { c ^= b[i] << 8; for (let k = 0; k < 8; k++) c = c & 0x8000 ? ((c << 1) ^ 0x1021) & 0xFFFF : (c << 1) & 0xFFFF; }
   return c;
 }
-function verIn(img) {                            // "UV-32 fw 6.3" inside the program
+function verIn(img) {                            // "UV32 fw 8.5e" inside the program ("UV-32 fw 6.3" before 7.4)
   const t = String.fromCharCode.apply(null, img.subarray(0, Math.min(img.length, 200000)));
-  const m = t.match(/UV-32 fw (\d+\.\d+)/);
+  const m = t.match(/UV-?32 fw (\d+\.\d+[a-z]?)/);
   return m ? m[1] : '';
 }
 function updUI(msg, bad) {
