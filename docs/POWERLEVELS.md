@@ -2,9 +2,20 @@
 
 WaveX gives the UV-32 six transmit power levels: **0.1W, 0.5W, 1W, 2.5W, 5W and 10W**. Each is a value of the radio chip's power register (0x36), chosen from measurements on **one UV-32** (BK4819 chip). Your radio will be close to these numbers, not exactly on them.
 
-> **10W means "as much as the radio gives".** No band reached 10 W on the test radio: the most was 5.24 W at 144 MHz and 8.54 W at 433 MHz.
+**On this page:** [What 10W means](#what-10w-really-means) · [At a glance](#at-a-glance) · [Stock vs WaveX](#stock-vs-wavex) · [How accurate are they?](#how-accurate-are-they) · [How the power register works](#how-the-power-register-works) · [How it was measured](#how-it-was-measured) · [All the data](#all-the-data)
 
-**On this page:** [At a glance](#at-a-glance) · [Stock vs WaveX](#stock-vs-wavex) · [How accurate are they?](#how-accurate-are-they) · [How the power register works](#how-the-power-register-works) · [How it was measured](#how-it-was-measured) · [All the data](#all-the-data)
+## What "10W" really means
+
+**10W is the radio's rating, not a promise.** The 10W level asks the radio for everything it has. How much comes out depends on the conditions. On the test radio no band reached 10 W: the most was 5.24 W at 144 MHz and 8.54 W at 433 MHz.
+
+What moves it:
+
+- **Frequency.** The same setting gave 5.24 W to 8.54 W depending on the band (measured).
+- **Battery charge.** At about 50 % charge, the top end was 0.2 to 1.3 dB lower than with a charged battery (measured). An old or worn battery sags more under load.
+- **Filtering and matching inside the radio.** After the power amplifier, the signal goes through matching networks and a low-pass filter that removes harmonics. These are designed for the 2 m and 70 cm bands, so output falls away from the frequencies they are tuned for (general radio design, not measured on its own here).
+- **The antenna.** Power is quoted into a perfect 50 Ω load. A poorly matched antenna reflects part of it back.
+- **Heat.** A long transmission warms the amplifier and output can drop (not measured here: each key-up was 1.5 s).
+- **The radio itself.** Parts vary from one radio to the next; these numbers come from one UV-32.
 
 ## At a glance
 
@@ -41,9 +52,9 @@ The stock firmware had three levels, with one register value each on every band.
   <img alt="Stock Low, Mid and High against the six WaveX levels, per band" src="img/power/stock-vs-wavex-light.svg">
 </picture>
 
-- **Stock Low** gave 577 mW to 919 mW depending on the band. WaveX **1W** is within 0.6 dB of 1 W on every band.
+- **Stock Low** gave 577 mW to 919 mW depending on the band. WaveX **1W** is within 0.5 dB of 1 W on every band.
 - **Stock Mid** gave anything from 1.82 W to 4.03 W. WaveX **2.5W** and **5W** split that range into two steps that land in the same place on every band.
-- **Stock High** left power unused on 220 MHz (+2.5 dB with WaveX 10W), 433 MHz (+1.5 dB with WaveX 10W), 462 MHz (+1.0 dB with WaveX 10W). On 144 MHz and 151.82 MHz both reach the band's maximum.
+- **Stock High** left power unused on 220 MHz (+2.3 dB with WaveX 10W), 433 MHz (+1.5 dB with WaveX 10W), 462 MHz (+1.0 dB with WaveX 10W). On 144 MHz and 151.82 MHz both reach the band's maximum.
 - **0.1W and 0.5W are new.** The stock firmware could not go below Low.
 
 <details><summary><b>The numbers behind the chart</b></summary>
@@ -55,12 +66,12 @@ Keyed through the finished firmware on one day and battery; each value is the me
 | Stock Low `0x64D7` | 807 mW | 919 mW | 577 mW | 744 mW | 891 mW |
 | Stock Mid `0x96FF` | 4.03 W | 3.66 W | 1.82 W | 2.35 W | 2.82 W |
 | Stock High `0xC8FF` | 4.52 W | 5.80 W | 3.64 W | 4.70 W | 5.01 W |
-| **WaveX 0.1W** | 90 mW | 87 mW | 102 mW | 93 mW | 88 mW |
-| **WaveX 0.5W** | 509 mW | 459 mW | 511 mW | 466 mW | 444 mW |
-| **WaveX 1W** | 1.02 W | 971 mW | 1.02 W | 931 mW | 885 mW |
-| **WaveX 2.5W** | 2.27 W | 2.30 W | 2.28 W | 2.34 W | 2.22 W |
-| **WaveX 5W** | 4.54 W | 4.59 W | 4.55 W | 4.66 W | 4.43 W |
-| **WaveX 10W** | 4.54 W | 6.48 W | 6.43 W | 6.59 W | 6.26 W |
+| **WaveX 0.1W** | 90 mW | 91 mW | 97 mW | 94 mW | 89 mW |
+| **WaveX 0.5W** | 509 mW | 460 mW | 488 mW | 472 mW | 447 mW |
+| **WaveX 1W** | 1.02 W | 932 mW | 973 mW | 941 mW | 891 mW |
+| **WaveX 2.5W** | 2.27 W | 2.31 W | 2.31 W | 2.36 W | 2.24 W |
+| **WaveX 5W** | 4.54 W | 4.60 W | 4.60 W | 4.71 W | 4.47 W |
+| **WaveX 10W** | 4.52 W | 6.50 W | 6.14 W | 6.66 W | 6.31 W |
 
 </details>
 
