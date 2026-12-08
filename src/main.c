@@ -883,7 +883,7 @@ static void hw_release(void);
    POS_WORD (four words: latitude + 54000000, longitude + 108000000, high half first; 0xFFFF = none). */
 #define POS_WORD 232u
 #define LOCK_WORD 236u                             /* 8.5e (#21): 1 = keys locked */
-#define PWR_WORD 237u                              /* 8.5f: TX power level + 1 (1-6); else from the old Low / Mid / High */
+#define PWR_WORD 237u                              /* TX power level + 1 (1-6); else from the old Low / Mid / High */
 static void of_put(uint32_t i, uint32_t v);
 static int32_t pos_lat, pos_lon;
 static uint8_t pos_man;
@@ -921,7 +921,7 @@ static void bl_wake(void)
     }
 }
 static struct { uint32_t f, t; uint16_t level; } act[8];
-static uint32_t txing, tx_scans, tx_spent, ptt_low, before_fm, in_menu, menu_i, theme, ab, txp, pwr;   /* 8.5f: pwr = the level (0-5, set by pwr_load at start-up); txp = the old 2-bit field, still saved */
+static uint32_t txing, tx_scans, tx_spent, ptt_low, before_fm, in_menu, menu_i, theme, ab, txp, pwr;   /* pwr = the level (0-5, set by pwr_load at start-up); txp = the old 2-bit field, still saved */
 /* 7.1 */
 static uint32_t saver_off, ps_idle, ps_sleep, ps_win, ps_skip, ps_looked;     /* battery saver: see ps_step() */
 static uint32_t scan_grp, klock, rev;              /* scan group (Settings > Scan), keys locked, reverse */
@@ -1055,7 +1055,7 @@ static const uint16_t themes[] = { 0x2EB7, 0x262B, 0xFE62, 0xF7BE, 0x3C1E };
 
 #define TXLED     (1u << 6)                       /* PC6: red lamp */
 #define TX_LIMIT  11250u                          /* key scans of 16 ms: 3 minutes */
-/* 8.5f: register 0x36 for the six power levels (0.1W to 10W), per band: see power_levels.h. */
+/* Register 0x36 for the six power levels (0.1W to 10W), per band: see power_levels.h. */
 #include "power_levels.h"
 #define MIC_GAIN  0x1Cu                           /* register 0x7D, low six bits: a UV-32's own calibration value
                                                      (8.5; up to 8.4c the chip's start-up value 0x12, which is about 5 dB
@@ -1101,7 +1101,7 @@ static uint32_t au_cb_emergency_tx(uint32_t f)
 
 /* The power level really used (0-5, see power_levels.h): the setting, except on GMRS channels 1-7 (462.5625 to
    462.7125, the ones between the 25 kHz channels), which the GMRS rules limit to 5 W of radiated power: those
-   stay at 1W or below. A nearly empty battery stays at 1W or below too. 8.5f: six levels. */
+   stay at 1W or below. A nearly empty battery stays at 1W or below too. */
 static uint32_t tx_level(uint32_t f)
 {
     uint32_t r = 0, l = ch_mp & 3u ? pl_from_old((ch_mp & 3u) - 1u) : pwr;   /* 8.5: the channel's own power, if its list gave one */
@@ -1118,7 +1118,7 @@ static uint32_t pa_reg(uint32_t f)
     tx_lvl = tx_level(f);
     return pl_reg(tx_lvl, f);
 }
-static void pwr_old(void)                          /* 8.5f: the old 2-bit field, so an older build still finds a level */
+static void pwr_old(void)                          /* the old 2-bit field, so an older build still finds a level */
 {
     txp = pwr <= PL_1W ? 0u : pwr == 3u ? 1u : 2u;
 }
@@ -2042,7 +2042,7 @@ static void gps_status_pin(uint32_t x)
         lcd_rect(x + 3u, 8, 4, 3, C_BAR);
 }
 
-static void bar_power(void)                        /* 8.5f: far left of the home screen's top bar, the power that would go out here */
+static void bar_power(void)                        /* far left of the home screen's top bar, the power that would go out here */
 {
     if (in_menu)                                   /* home screen only (in_menu 0); other screens keep that corner blank */
         return;
@@ -2084,7 +2084,7 @@ static void status_top(uint32_t level)          /* time left; percent, signal, b
         t[1] = (char)('0' + udiv(h12, 10, &r) * 0u + r);
         t[2] = ':'; t[3] = b[3]; t[4] = b[4]; t[5] = ' ';
         t[6] = h < 12u ? 'A' : 'P'; t[7] = 'M'; t[8] = 0;
-        lcd_rect(42, 0, 100, 22, C_BAR);           /* 8.5f: the clock moved right of the power level */
+        lcd_rect(42, 0, 100, 22, C_BAR);           /* the clock moved right of the power level */
         text(&F_MED, 44, 0, t[0] == ' ' ? t + 1 : t, C_TEXT, C_BAR);
     }
     if (in_menu)
@@ -2188,7 +2188,7 @@ static void draw_name_std(void)
         ln_str(0, txing ? "TX" : wx_ptt ? "Alert ended" : tx_spent ? "3 min limit" : "No TX here");      /* 12 letters fit on this line */
         if (txing) {
             uint32_t r, left = udiv((TX_LIMIT - (tx_scans < TX_LIMIT ? tx_scans : TX_LIMIT)) * 2u, 125, &r);   /* seconds to the 3 minute stop */
-            ln_str(3, pl_name[tx_lvl < PL_N ? tx_lvl : PL_1W]);   /* 8.5f */
+            ln_str(3, pl_name[tx_lvl < PL_N ? tx_lvl : PL_1W]);
             if (id_due)
                 ln_str(0, "SAY ID ");
             ln_num(8, udiv(left, 60, &r), 1, ' ');      /* 8.0: the time left, m:ss */
@@ -2294,7 +2294,7 @@ static void draw_name_au(void)
         ln_str(0, txing ? "TX" : wx_ptt ? "Alert ended" : tx_spent ? "3 min limit" : "No TX here");      /* 12 letters fit on this line */
         if (txing) {
             uint32_t r, left = udiv((TX_LIMIT - (tx_scans < TX_LIMIT ? tx_scans : TX_LIMIT)) * 2u, 125, &r);   /* seconds to the 3 minute stop */
-            ln_str(3, pl_name[tx_lvl < PL_N ? tx_lvl : PL_1W]);   /* 8.5f */
+            ln_str(3, pl_name[tx_lvl < PL_N ? tx_lvl : PL_1W]);
             if (id_due)
                 ln_str(0, "SAY ID ");
             ln_num(8, udiv(left, 60, &r), 1, ' ');      /* 8.0: the time left, m:ss */
@@ -2403,7 +2403,7 @@ static void draw_name(void)
 static void draw_freq(void)
 {
     if (theme == THEME_AU_LIGHT) draw_freq_au(); else draw_freq_std();
-    bar_power();                                   /* 8.5f: a new frequency can change the power that goes out */
+    bar_power();                                   /* a new frequency can change the power that goes out */
 }
 
 static void of_short(uint32_t at, int32_t s)       /* "+0.6", "+0.15", "-5.0", "+12.5" into ln (5 places) */
@@ -2705,7 +2705,7 @@ static void side_act(uint32_t a)
         draw_status();
     } else if (a == 0x84u)
         zone_step();
-    else if (a == 0x86u) {                         /* 8.5: transmit power; 8.5f: 0.1W > ... > 10W */
+    else if (a == 0x86u) {                         /* 8.5: transmit power; six levels, 0.1W > ... > 10W */
         char t[16] = "TX power ";
         pwr = pwr + 1u < PL_N ? pwr + 1u : 0;
         pwr_save();
@@ -3875,7 +3875,7 @@ static void menu_change(uint32_t more)
         big_text ^= 1u;
         menu_draw();
         return;
-    case MI_BATT:                                  /* 8.5f: 0.1W ... 10W */
+    case MI_BATT:                                  /* six levels, 0.1W ... 10W */
         pwr = more ? (pwr + 1u < PL_N ? pwr + 1u : 0) : (pwr ? pwr - 1u : PL_N - 1u);
         pwr_save();
         break;
@@ -11502,7 +11502,7 @@ void main_c(void)
             snd_pref = (uint8_t)pg[SND_WORD];
         if (pg[511] == OF_MAGIC && pg[LOCK_WORD] == 1u)
             klock = 1;
-        pwr_load();                                /* 8.5f */
+        pwr_load();
         if (pg[511] == OF_MAGIC && pg[BRI_WORD] >= 5u && pg[BRI_WORD] <= 100u)
             bri = (uint8_t)pg[BRI_WORD];
         if (pg[511] == OF_MAGIC && pg[POS_WORD] != 0xFFFFu) {   /* 8.5e: My position (GPS app, P2) */
