@@ -1120,14 +1120,14 @@ static uint32_t pa_reg(uint32_t f)
 }
 static void pwr_old(void)                          /* the old 2-bit field, so an older build still finds a level */
 {
-    txp = pwr <= PL_1W ? 0u : pwr == 3u ? 1u : 2u;
+    txp = pl_old(pwr);
 }
 static void pwr_load(void)                         /* after set_load(): the saved level, else the old setting */
 {
     volatile const uint16_t *pg = (volatile const uint16_t *)OF_PAGE;
     pwr = pl_word_level(pg[511] == OF_MAGIC ? pg[PWR_WORD] : 0xFFFFu, txp);
 }
-static void of_put(uint32_t i, uint32_t v);
+static uint32_t pwr_dirty;                         /* changed in Settings, saved when leaving it */
 static void pwr_save(void)
 {
     pwr_old();
@@ -2044,8 +2044,12 @@ static void gps_status_pin(uint32_t x)
 
 static void bar_power(void)                        /* far left of the home screen's top bar, the power that would go out here */
 {
-    if (in_menu)                                   /* home screen only (in_menu 0); other screens keep that corner blank */
+    if (in_menu || nb_left)                        /* home screen only (in_menu 0), not under a message banner */
         return;
+    if (!voice_tx_ok()) {                          /* FM radio or "No TX here": no power to show */
+        lcd_rect(0, 0, 42, 22, C_BAR);
+        return;
+    }
     const char *s = pl_name[tx_level(tx_freq())];
     uint32_t w = slen(s) * F_S8.w;
     lcd_rect(0, 0, 4, 22, C_BAR);                  /* painted around the text, not under it */
@@ -2706,11 +2710,21 @@ static void side_act(uint32_t a)
     } else if (a == 0x84u)
         zone_step();
     else if (a == 0x86u) {                         /* 8.5: transmit power; six levels, 0.1W > ... > 10W */
-        char t[16] = "TX power ";
+        char t[16] = "TX power ";                  /* the name line shows 15 characters */
+        uint32_t n = 9, used;
         pwr = pwr + 1u < PL_N ? pwr + 1u : 0;
         pwr_save();
+        if ((used = tx_level(tx_freq())) != pwr)  /* a channel's own power or a 1W cap applies here: "0.5W, here 1W" */
+            n = 0;
         for (uint32_t i = 0; pl_name[pwr][i]; i++)
-            t[9 + i] = pl_name[pwr][i];
+            t[n++] = pl_name[pwr][i];
+        if (used != pwr) {
+            for (const char *h = ", here "; *h; h++)
+                t[n++] = *h;
+            for (uint32_t i = 0; pl_name[used][i]; i++)
+                t[n++] = pl_name[used][i];
+        }
+        t[n] = 0;
         note(t);
         bar_power();
     } else
@@ -3877,7 +3891,8 @@ static void menu_change(uint32_t more)
         return;
     case MI_BATT:                                  /* six levels, 0.1W ... 10W */
         pwr = more ? (pwr + 1u < PL_N ? pwr + 1u : 0) : (pwr ? pwr - 1u : PL_N - 1u);
-        pwr_save();
+        pwr_old();                                 /* the old field goes out with the other settings */
+        pwr_dirty = 1;                             /* the level itself once, when leaving Settings */
         break;
     case MI_GPS:
         gps_keep ^= 1u;
@@ -9354,8 +9369,8 @@ static void apps_draw(void)
     app_pg = page;
     lcd_clear();
     lcd_rect(0, 22, WIDTH, 85, C_WALL);
+    in_menu = SCR_APPS;                            /* before the top bar, so the power level stays off this screen */
     status_top(mode == M_FM ? 0 : s_level());
-    in_menu = SCR_APPS;
     for (uint32_t i = page * APG; i < page * APG + APG && i < NG; i++)
         apps_tile(i);
     for (uint32_t p = 0; p < pages; p++) {                             /* page dots */
@@ -10979,6 +10994,10 @@ static void on_key(uint32_t k)
             if (mdc_dirty) {                       /* the typed MDC ID into flash, once */
                 mdc_dirty = 0;
                 of_put(MDC_WORD, mdc_new);
+            }
+            if (pwr_dirty) {                       /* and the power level */
+                pwr_dirty = 0;
+                pwr_save();
             }
             set_flush();                           /* 8.5: and the settings, right away */
             home_draw();

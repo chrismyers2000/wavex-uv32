@@ -34,8 +34,12 @@ static inline uint32_t pl_cap(uint32_t lvl)          /* forced low: never above 
 {
     return lvl < PL_1W ? lvl : PL_1W;
 }
-static inline uint32_t pl_word_level(uint32_t w, uint32_t old_txp)   /* the saved word: 1-6, else from 8.5e's setting */
+static inline uint32_t pl_old(uint32_t lvl)          /* back to 8.5e's Low / Mid / High, for older builds */
 {
-    return w >= 1u && w <= PL_N ? w - 1u : pl_from_old(old_txp);
+    return lvl <= PL_1W ? 0u : lvl == 3u ? 1u : 2u;
+}
+static inline uint32_t pl_word_level(uint32_t w, uint32_t old_txp)   /* the saved word (1-6), if the old Low / Mid / High */
+{                                                                    /* still matches it; else 8.5e's setting wins */
+    return w >= 1u && w <= PL_N && pl_old(w - 1u) == old_txp ? w - 1u : pl_from_old(old_txp);
 }
 #endif

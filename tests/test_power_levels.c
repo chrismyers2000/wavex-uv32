@@ -11,7 +11,9 @@ int main(void)
     assert(pl_band(45000000) == 4 && pl_band(46267500) == 4 && pl_band(52000000) == 4);
     assert(pl_from_old(0) == 2 && pl_from_old(1) == 3 && pl_from_old(2) == 4 && pl_from_old(3) == 2);
     assert(pl_cap(0) == 0 && pl_cap(1) == 1 && pl_cap(2) == 2 && pl_cap(5) == 2);
-    assert(pl_word_level(1, 2) == 0 && pl_word_level(6, 0) == 5);
+    assert(pl_word_level(1, 0) == 0 && pl_word_level(6, 2) == 5 && pl_word_level(4, 1) == 3);   /* saved level, old field agrees */
+    assert(pl_word_level(1, 2) == 4 && pl_word_level(6, 0) == 2);   /* an older build changed Low/Mid/High since: that wins */
+    assert(pl_old(0) == 0 && pl_old(2) == 0 && pl_old(3) == 1 && pl_old(4) == 2 && pl_old(5) == 2);
     assert(pl_word_level(0, 1) == 3 && pl_word_level(7, 2) == 4 && pl_word_level(0xFFFF, 0) == 2);
     assert(pl_reg(99, 46267500) == pl_tab[4][PL_1W]);
     assert(pl_reg(4, 14400000) == pl_tab[0][4] && pl_reg(0, 43300000) == pl_tab[3][0]);
