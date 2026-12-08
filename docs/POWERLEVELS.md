@@ -4,7 +4,7 @@ WaveX gives the UV-32 six transmit power levels: **0.1W, 0.5W, 1W, 2.5W, 5W and 
 
 > **10W means "as much as the radio gives".** No band reached 10 W on the test radio: the most was 5.24 W at 144 MHz and 8.54 W at 433 MHz.
 
-**On this page:** [At a glance](#at-a-glance) · [Stock vs WaveX](#stock-vs-wavex) · [How accurate are they?](#how-accurate-are-they) · [How the power register works](#how-the-power-register-works) · [Method and data](#method-and-data)
+**On this page:** [At a glance](#at-a-glance) · [Stock vs WaveX](#stock-vs-wavex) · [How accurate are they?](#how-accurate-are-they) · [How the power register works](#how-the-power-register-works) · [How it was measured](#how-it-was-measured) · [All the data](#all-the-data)
 
 ## At a glance
 
@@ -161,9 +161,7 @@ Bit 6 clear at 433 MHz, against the same value with bit 6 set:
 
 </details>
 
-## Method and data
-
-<details><summary><b>How it was measured</b></summary>
+## How it was measured
 
 - **Radio:** one UV-32 (BK4819). Test firmware set register 0x36 directly and keyed a plain carrier for 1.5 s per value. The battery was charged before the run and fell to about 50 % by the end (the battery % of every key-up is in the data).
 - **Meter:** tinySA Ultra, firmware v1.4-345 after its LEVEL CAL, zero span, RBW 30 kHz, internal attenuator 0 dB. Readings come in steps of about 0.5 dB. A repeat with its 10 dB attenuator gave the same reading at the 144 MHz maximum, so it was not overloaded.
@@ -182,7 +180,7 @@ Bit 6 clear at 433 MHz, against the same value with bit 6 set:
 - **Repeats:** a register measured more than once is averaged in dB.
 - **Shots:** 1397 key-ups for the register sweeps, plus the checks through the finished firmware.
 
-</details>
+## All the data
 
 Every reading is in [`data/power_levels.csv`](data/power_levels.csv) (one row per key-up: frequency, register, bias, gain byte, raw tinySA dBm, attenuator loss, output dBm and W, kind of shot, battery %). The tables below are the same data, laid out. The key-ups through the finished firmware (six levels and the stock values) are in [`data/firmware_check.csv`](data/firmware_check.csv).
 
