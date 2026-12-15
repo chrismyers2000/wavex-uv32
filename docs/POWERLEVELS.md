@@ -1,12 +1,12 @@
 # Transmit power levels
 
-WaveX gives the UV-32 six transmit power levels: **0.1W, 0.5W, 1W, 2.5W, 5W and 10W**. Each is a value of the radio chip's power register (0x36), chosen from measurements on **one UV-32** (BK4819 chip). Your radio will be close to these numbers, not exactly on them.
+WaveX gives the UV-32 six transmit power levels: **0.1W, 0.5W, 1W, 2.5W, 5W and Max**. Each is a value of the radio chip's power register (0x36), chosen from measurements on **one UV-32** (BK4819 chip). Your radio will be close to these numbers, not exactly on them.
 
-**On this page:** [What 10W means](#what-10w-really-means) · [At a glance](#at-a-glance) · [Stock vs WaveX](#stock-vs-wavex) · [How accurate are they?](#how-accurate-are-they) · [How the power register works](#how-the-power-register-works) · [How it was measured](#how-it-was-measured) · [All the data](#all-the-data)
+**On this page:** [What Max means](#what-max-really-means) · [At a glance](#at-a-glance) · [Stock vs WaveX](#stock-vs-wavex) · [How accurate are they?](#how-accurate-are-they) · [How the power register works](#how-the-power-register-works) · [How it was measured](#how-it-was-measured) · [All the data](#all-the-data)
 
-## What "10W" really means
+## What "Max" really means
 
-**10W is the radio's rating, not a promise.** The 10W level asks the radio for everything it has. How much comes out depends on the conditions. On the test radio no band reached 10 W: the most was 5.24 W at 144 MHz and 8.54 W at 433 MHz.
+**Max is not 10 W.** The Max level asks the radio for everything it has on that band. How much comes out depends on the conditions. On the test radio no band reached the 10 W rating: the most was 5.24 W at 144 MHz and 8.54 W at 433 MHz.
 
 What moves it:
 
@@ -28,7 +28,7 @@ What each level measured on the test radio. WaveX uses the column for the range 
 | **1W** | 1.00 W | 1.02 W | 1.01 W | 1.04 W | 979 mW |
 | **2.5W** | 2.52 W | 2.51 W | 2.54 W | 2.59 W | 2.46 W |
 | **5W** | 5.20 W | 5.32 W | 5.07 W | 5.16 W | 4.90 W |
-| **10W** | 5.24 W | 7.51 W | 6.34 W | 8.54 W | 8.06 W |
+| **Max** | 5.24 W | 7.51 W | 6.34 W | 8.54 W | 8.06 W |
 
 <details><summary><b>Register values</b> (register 0x36, per level and band)</summary>
 
@@ -39,7 +39,7 @@ What each level measured on the test radio. WaveX uses the column for the range 
 | **1W** | `0x67D7` | `0x65D7` | `0x73D7` | `0x69D7` | `0x63D7` |
 | **2.5W** | `0x7FD7` | `0x80D7` | `0xA3D7` | `0x91D7` | `0x86D7` |
 | **5W** | `0xA0D7` | `0xA0D7` | `0xE1D7` | `0xC4D7` | `0xB6D7` |
-| **10W** | `0xC0D7` | `0xFFD7` | `0xFFC7` | `0xFFD7` | `0xF8FF` |
+| **Max** | `0xC0D7` | `0xFFD7` | `0xFFC7` | `0xFFD7` | `0xF8FF` |
 
 </details>
 
@@ -47,14 +47,11 @@ What each level measured on the test radio. WaveX uses the column for the range 
 
 The stock firmware had three levels, with one register value each on every band. Each line below is one level, followed across the bands: the WaveX levels stay level, the stock ones wander.
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="img/power/stock-vs-wavex-dark.svg">
-  <img alt="Stock Low, Mid and High against the six WaveX levels, per band" src="img/power/stock-vs-wavex-light.svg">
-</picture>
+![Stock Low, Mid and High against the six WaveX levels, per band](img/power/stock-vs-wavex.png)
 
 - **Stock Low** gave 577 mW to 919 mW depending on the band. WaveX **1W** is within 0.5 dB of 1 W on every band.
 - **Stock Mid** gave anything from 1.82 W to 4.03 W. WaveX **2.5W** and **5W** split that range into two steps that land in the same place on every band.
-- **Stock High** left power unused on 220 MHz (+2.0 dB with WaveX 10W), 433 MHz (+1.5 dB with WaveX 10W), 462 MHz (+1.0 dB with WaveX 10W). On 144 MHz and 151.82 MHz both reach the band's maximum.
+- **Stock High** left power unused on 220 MHz (+2.0 dB with WaveX Max), 433 MHz (+1.5 dB with WaveX Max), 462 MHz (+1.0 dB with WaveX Max). On 144 MHz and 151.82 MHz both reach the band's maximum.
 - **0.1W and 0.5W are new.** The stock firmware could not go below Low.
 
 <details><summary><b>The numbers behind the chart</b></summary>
@@ -71,7 +68,7 @@ Keyed through the finished firmware on one day and battery; each value is the me
 | **WaveX 1W** | 1.02 W | 932 mW | 973 mW | 941 mW | 891 mW |
 | **WaveX 2.5W** | 2.27 W | 2.31 W | 2.31 W | 2.36 W | 2.24 W |
 | **WaveX 5W** | 4.54 W | 4.60 W | 4.60 W | 4.71 W | 4.47 W |
-| **WaveX 10W** | 4.54 W | 6.50 W | 5.77 W | 6.64 W | 6.31 W |
+| **WaveX Max** | 4.54 W | 6.50 W | 5.77 W | 6.64 W | 6.31 W |
 
 </details>
 
@@ -79,17 +76,14 @@ Keyed through the finished firmware on one day and battery; each value is the me
 
 - **On target:** 0.1W to 5W are within 0.5 dB of their target on every band (1 dB is about 25 % in watts).
 - **They repeat:** every chosen value was keyed again at the end; 0.1W to 2.5W came back within 0.5 dB.
-- **The battery moves the top end:** at about 50 % charge, 10W was 0.9 to 1.3 dB lower. The low levels do not change.
+- **The battery moves the top end:** at about 50 % charge, Max was 0.9 to 1.3 dB lower. The low levels do not change.
 - **One radio:** another UV-32 will be close, not exact.
 
 <details><summary><b>Chart: each level against its target</b></summary>
 
 0 dB = exactly on target.
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="img/power/levels-error-dark.svg">
-  <img alt="Measured output minus target in dB for each level and band" src="img/power/levels-error-light.svg">
-</picture>
+![Measured output minus target in dB for each level and band](img/power/levels-error.png)
 
 </details>
 
@@ -105,11 +99,11 @@ Keyed through the finished firmware on one day and battery; each value is the me
 
 </details>
 
-<details><summary><b>Table: 10W at different battery charge</b></summary>
+<details><summary><b>Table: Max at different battery charge</b></summary>
 
 The first sweep started with a full battery and was at 72 % or more for every chosen value.
 
-| Band | 10W register | First sweep | Battery 72 % | Battery about 50 % |
+| Band | Max register | First sweep | Battery 72 % | Battery about 50 % |
 |---|---|---:|---:|---:|
 | 144 MHz | `0xC0D7` | 5.24 W | – | 4.25 W |
 | 151.82 MHz | `0xFFD7` | 7.51 W | – | 6.14 W |
@@ -133,10 +127,7 @@ The first sweep started with a full battery and was at 72 % or more for every ch
 
 Output against bias, gain byte `D7`:
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="img/power/bias-d7-dark.svg">
-  <img alt="Output in watts against the bias byte for five frequencies" src="img/power/bias-d7-light.svg">
-</picture>
+![Output in watts against the bias byte for five frequencies](img/power/bias-d7.png)
 
 - **144 and 151.82 MHz:** nothing below bias `0x40`, then a steady rise up to the band's maximum.
 - **433 and 462 MHz:** a floor of 60-80 mW at low bias, then a steady rise.
@@ -145,19 +136,13 @@ Output against bias, gain byte `D7`:
 
 Gain `D7` (solid) against `FF` (dashed):
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="img/power/bias-d7-ff-dark.svg">
-  <img alt="D7 against FF for each frequency" src="img/power/bias-d7-ff-light.svg">
-</picture>
+![D7 against FF for each frequency](img/power/bias-d7-ff.png)
 
 More drive (`FF`) only raises the floor at low bias. In the middle the two are within about 1 dB, and they reach the same maximum.
 
 The gain map: all 64 gain combinations at bias `0x00` (amplifier nearly off) and `0x80` (half on). The gain bits are what make the lowest levels possible on 220, 433 and 462 MHz.
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="img/power/gain-map-dark.svg">
-  <img alt="Output for every gain 1 and gain 2 combination at bias 0x00 and 0x80" src="img/power/gain-map-light.svg">
-</picture>
+![Output for every gain 1 and gain 2 combination at bias 0x00 and 0x80](img/power/gain-map.png)
 
 <details><summary><b>Bit 6</b> (clear against set, at 433 MHz)</summary>
 
