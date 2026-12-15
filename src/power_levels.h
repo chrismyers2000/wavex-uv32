@@ -1,4 +1,4 @@
-/* Six transmit power levels, 0.1 W to 10 W, as register 0x36 values per band (bias in the top
+/* Six transmit power levels, 0.1 W to Max, as register 0x36 values per band (bias in the top
  * byte, gain below). Measured on one UV-32 (4819 chip) with the battery 72 % or more charged, through 30 + 40 dB of
  * attenuators (loss measured at each frequency) into a tinySA, at 144, 151.82, 220, 433 and 462 MHz:
  * other radios will be close, not exact.
@@ -6,11 +6,11 @@
 #ifndef WAVEX_POWER_LEVELS_H
 #define WAVEX_POWER_LEVELS_H
 #include <stdint.h>
-#define PL_N  6u                                   /* 0.1W 0.5W 1W 2.5W 5W 10W */
+#define PL_N  6u                                   /* 0.1W 0.5W 1W 2.5W 5W Max */
 #define PL_1W 2u                                   /* the default, and the cap wherever power is forced low */
-static const char *const pl_name[PL_N] = { "0.1W", "0.5W", "1W", "2.5W", "5W", "10W" };
+static const char *const pl_name[PL_N] = { "0.1W", "0.5W", "1W", "2.5W", "5W", "Max" };
 /* rows: 136-148 MHz (measured at 144), 148-197 (151.82, MURS), 197-330 (220), 330-450 (433), 450-520 (462).
- * 10W is each band's highest output on the test radio (no band reached 10 W); see docs/POWERLEVELS.md. */
+ * Max is each band's highest output on the test radio (no band reached 10 W); see docs/POWERLEVELS.md. */
 static const uint16_t pl_tab[5][PL_N] = {
     { 0x48D7, 0x5BD7, 0x67D7, 0x7FD7, 0xA0D7, 0xC0D7 },
     { 0x46D7, 0x58D7, 0x65D7, 0x80D7, 0xA0D7, 0xFFD7 },
@@ -28,7 +28,7 @@ static inline uint32_t pl_reg(uint32_t lvl, uint32_t f)
 }
 static inline uint32_t pl_from_old(uint32_t old)     /* 8.5e Low / Mid / High (0-2), also a channel's own power */
 {
-    return old == 1u ? 3u : old == 2u ? 5u : PL_1W;  /* Low 1W, Mid 2.5W, High 10W */
+    return old == 1u ? 3u : old == 2u ? 5u : PL_1W;  /* Low 1W, Mid 2.5W, High Max */
 }
 static inline uint32_t pl_cap(uint32_t lvl)          /* forced low: never above 1W, never raised */
 {
