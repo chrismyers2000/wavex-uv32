@@ -1236,7 +1236,7 @@ static const uint16_t themes[] = { 0x2EB7, 0x262B, 0xFE62, 0xF7BE, 0x3C1E };
 #define TXLED     (1u << 6)                       /* PC6: red lamp */
 #define TX_LIMIT  11250u                          /* key scans of 16 ms: 3 minutes */
 /* Register 0x36 for the six power levels (0.1W to Max), per band: see power_levels.h. Measured on one radio, then
-   moved by each radio's own factory power table (tx_level); Max is the factory High. */
+   moved by each radio's own factory power table (tx_level_reg); Max is the factory High. */
 #include "power_levels.h"
 static uint8_t cal_mic, cal_dcs, cal_ok;           /* 9.0: this radio's own factory calibration (memory chip 0xF210, 0xF212; 0 = none);
                                                       cal_ok: its power table at 0xF000 looks like one */
