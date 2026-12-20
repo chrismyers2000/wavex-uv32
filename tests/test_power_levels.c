@@ -11,17 +11,13 @@ int main(void)
     assert(pl_band(45000000) == 4 && pl_band(46267500) == 4 && pl_band(52000000) == 4);
     assert(pl_from_old(0) == 2 && pl_from_old(1) == 3 && pl_from_old(2) == 5 && pl_from_old(3) == 2);   /* Low 1W, Mid 2.5W, High Max */
     assert(pl_cap(0) == 0 && pl_cap(1) == 1 && pl_cap(2) == 2 && pl_cap(5) == 2);
-    assert(pl_word_level(1, 0) == 0 && pl_word_level(6, 2) == 5 && pl_word_level(4, 1) == 3);   /* saved level, old field agrees */
-    assert(pl_word_level(1, 2) == 5 && pl_word_level(6, 0) == 2);   /* an older build changed Low/Mid/High since: that wins */
-    assert(pl_old(0) == 0 && pl_old(2) == 0 && pl_old(3) == 1 && pl_old(4) == 2 && pl_old(5) == 2);
-    assert(pl_word_level(0, 1) == 3 && pl_word_level(7, 2) == 5 && pl_word_level(0xFFFF, 0) == 2);
-    assert(pl_reg(99, 46267500) == pl_tab[4][PL_1W]);
-    assert(pl_reg(4, 14400000) == pl_tab[0][4] && pl_reg(0, 43300000) == pl_tab[3][0]);
-    assert(pl_reg(5, 15182000) == pl_tab[1][5]);
-    for (unsigned b = 0; b < 5; b++)                  /* Max never asks for less bias than 5W (it is the band's maximum) */
-        assert((pl_tab[b][5] >> 8) >= (pl_tab[b][4] >> 8));
+    for (unsigned b = 0; b < 5; b++)                  /* the measured levels step up */
+        for (unsigned l = 1; l < PL_MAX; l++)
+            assert(pl_bias[b][l] > pl_bias[b][l - 1]);
     /* calibration: the test radio's own factory Low / High bias at 144, 151.82, 220, 433, 462 MHz */
     static const unsigned f5[5] = { 14400000, 15182000, 22000000, 43300000, 46200000 };
+    static const unsigned gain[5][5] = { { 0xD7, 0xD7, 0xD7, 0xD7, 0xD7 }, { 0xD7, 0xD7, 0xD7, 0xD7, 0xD7 },
+        { 0xC7, 0xC7, 0xD7, 0xD7, 0xD7 }, { 0xD7, 0xD7, 0xD7, 0xD7, 0xD7 }, { 0xD7, 0xD7, 0xD7, 0xD7, 0xD7 } };
     static const unsigned lo5[5] = { 0x73, 0x73, 0x84, 0x73, 0x73 }, hi5[5] = { 0xD7, 0xDC, 0xA0, 0xDC, 0xDC };
     for (unsigned b = 0; b < 5; b++)
         for (unsigned l = 0; l < PL_N; l++) {
@@ -29,16 +25,15 @@ int main(void)
             if (l == PL_MAX || (b == 2 && l >= 3))   /* Max, and 2.5W / 5W on 220 (above its factory High): factory High */
                 assert(r == (hi5[b] << 8 | 0xFFu) && pl_used(l, f5[b], lo5[b], hi5[b]) == PL_MAX);
             else                                   /* else exactly what was measured on that radio */
-                assert(r == pl_tab[b][l] && pl_used(l, f5[b], lo5[b], hi5[b]) == l);
+                assert(r == (pl_bias[b][l] << 8 | gain[b][l]) && pl_used(l, f5[b], lo5[b], hi5[b]) == l);
         }
-    assert(pl_cal(2, 14400000, 0x77, 0xD7) == pl_tab[0][2] + 0x400u);   /* a radio whose Low is 4 higher: 4 more bias */
-    assert(pl_cal(1, 43300000, 0x6B, 0xDC) == pl_tab[3][1] - 0x800u);
+    assert(pl_cal(2, 14400000, 0x77, 0xD7) == ((0x67u + 4u) << 8 | 0xD7u));   /* a radio whose Low is 4 higher: 4 more bias */
+    assert(pl_cal(1, 43300000, 0x6B, 0xDC) == ((0x59u - 8u) << 8 | 0xD7u));
     assert(pl_cal(0, 22000000, 0x70, 0xA0) == 0x00C7u);                  /* never below bias 0 */
     assert(pl_cal(4, 46200000, 0x73, 0xB0) == 0xB0FFu && pl_used(4, 46200000, 0x73, 0xB0) == PL_MAX);   /* 5W at B6 > B0 */
-    assert(pl_cal(99, 14400000, 0x73, 0xD7) == pl_tab[0][PL_1W]);
     /* no table: the measured values, Max = 9.0's own fallback High 0xC8FF, nothing above it */
-    assert(pl_cal(PL_MAX, 14400000, 0, 0) == 0xC8FFu && pl_cal(4, 14400000, 0, 0) == pl_tab[0][4]);
-    assert(pl_cal(4, 22000000, 0, 0) == 0xC8FFu && pl_cal(3, 22000000, 0, 0) == pl_tab[2][3]);
+    assert(pl_cal(PL_MAX, 14400000, 0, 0) == 0xC8FFu && pl_cal(4, 14400000, 0, 0) == 0xA0D7u);
+    assert(pl_cal(4, 22000000, 0, 0) == 0xC8FFu && pl_cal(3, 22000000, 0, 0) == 0xA3D7u);
     for (unsigned b = 0; b < 5; b++)                  /* the levels never step down */
         for (unsigned l = 1; l < PL_N; l++)
             assert((pl_cal(l, f5[b], lo5[b], hi5[b]) >> 8) >= (pl_cal(l - 1, f5[b], lo5[b], hi5[b]) >> 8));

@@ -10,61 +10,47 @@
 #define PL_MAX 5u                                  /* the radio's factory High */
 #define PL_1W 2u                                   /* the default, and the cap wherever power is forced low */
 static const char *const pl_name[PL_N] = { "0.1W", "0.5W", "1W", "2.5W", "5W", "Max" };
-/* rows: 136-148 MHz (measured at 144), 148-197 (151.82, MURS), 197-330 (220), 330-450 (433), 450-520 (462).
- * Max here is each band's highest output on the test radio; pl_cal uses the factory High instead. See docs/POWERLEVELS.md. */
-static const uint16_t pl_tab[5][PL_N] = {
-    { 0x48D7, 0x5BD7, 0x67D7, 0x7FD7, 0xA0D7, 0xC0D7 },
-    { 0x46D7, 0x58D7, 0x65D7, 0x80D7, 0xA0D7, 0xFFD7 },
-    { 0x00C7, 0x5CC7, 0x73D7, 0xA3D7, 0xE1D7, 0xFFC7 },
-    { 0x41D7, 0x59D7, 0x69D7, 0x91D7, 0xC4D7, 0xFFD7 },
-    { 0x3FD7, 0x53D7, 0x63D7, 0x86D7, 0xB6D7, 0xF8FF },
+/* Bias (top byte of register 0x36) for 0.1W to 5W, measured on the test radio. Rows: 136-148 MHz (measured at 144),
+ * 148-197 (151.82, MURS), 197-330 (220), 330-450 (433), 450-520 (462). Gain D7, except 0.1W and 0.5W on 220 (C7).
+ * Max is not here: it is the radio's factory High. See docs/POWERLEVELS.md. */
+static const uint8_t pl_bias[5][PL_N - 1u] = {
+    { 0x48, 0x5B, 0x67, 0x7F, 0xA0 },
+    { 0x46, 0x58, 0x65, 0x80, 0xA0 },
+    { 0x00, 0x5C, 0x73, 0xA3, 0xE1 },
+    { 0x41, 0x59, 0x69, 0x91, 0xC4 },
+    { 0x3F, 0x53, 0x63, 0x86, 0xB6 },
 };
-static inline uint32_t pl_band(uint32_t f)          /* the nearest measured band */
+static inline uint32_t pl_band(uint32_t f)          /* the nearest measured row */
 {
     return f < 14800000u ? 0u : f < 19700000u ? 1u : f < 33000000u ? 2u : f < 45000000u ? 3u : 4u;
 }
-static inline uint32_t pl_reg(uint32_t lvl, uint32_t f)
-{
-    return pl_tab[pl_band(f)][lvl < PL_N ? lvl : PL_1W];
-}
-/* The test radio's factory Low bias at each row's measured frequency (memory chip 0xF000 table, read 2026-12-14). */
-static const uint8_t pl_ref[5] = { 0x73, 0x73, 0x84, 0x73, 0x73 };
 /* Register 0x36 for level lvl at f on a radio whose factory power table gives Low bias lo and High bias hi there
- * (0 = not known): the measured value, its bias moved by how far this radio's Low is from the test radio's, gain as
- * measured. Max, and anything that would reach the High bias, is the factory High itself (gain FF, as 9.0 sends it).
- * Without a table: the measured values, and 9.0's own fallback High 0xC8FF as the top. */
+ * (0 = not known). The measured bias, moved by how far this radio's Low is from the test radio's (0x73; 0x84 on 220).
+ * Max, and any level that would reach the High bias, is the factory High itself (gain FF, as 9.0 sends High): so
+ * gain FF means Max. Without a table: the measured values, and 9.0's own fallback High 0xC8FF as the top. */
 static inline uint32_t pl_cal(uint32_t lvl, uint32_t f, uint32_t lo, uint32_t hi)
 {
-    uint32_t b = pl_band(f), t;
+    uint32_t b = pl_band(f), ref = b == 2u ? 0x84u : 0x73u;
     int32_t bias;
-    if (lvl >= PL_N)
-        lvl = PL_1W;
-    t = pl_tab[b][lvl];
-    bias = (int32_t)(t >> 8) + (lo ? (int32_t)lo - (int32_t)pl_ref[b] : 0);
     if (!hi)
         hi = 0xC8u;
-    if (lvl == PL_MAX || bias >= (int32_t)hi)
-        return hi << 8 | 0xFFu;
-    return (uint32_t)(bias < 0 ? 0 : bias) << 8 | (t & 0xFFu);
+    if (lvl < PL_MAX) {
+        bias = (int32_t)pl_bias[b][lvl] + (int32_t)(lo ? lo : ref) - (int32_t)ref;
+        if (bias < (int32_t)hi)
+            return (uint32_t)(bias < 0 ? 0 : bias) << 8 | (b == 2u && lvl < 2u ? 0xC7u : 0xD7u);
+    }
+    return hi << 8 | 0xFFu;
 }
 static inline uint32_t pl_used(uint32_t lvl, uint32_t f, uint32_t lo, uint32_t hi)   /* the level that really goes out */
 {
-    return pl_cal(lvl, f, lo, hi) == ((hi ? hi : 0xC8u) << 8 | 0xFFu) ? PL_MAX : lvl < PL_N ? lvl : PL_1W;
+    return (pl_cal(lvl, f, lo, hi) & 0xFFu) == 0xFFu ? PL_MAX : lvl;
 }
 static inline uint32_t pl_from_old(uint32_t old)     /* 8.5e Low / Mid / High (0-2), also a channel's own power */
 {
-    return old == 1u ? 3u : old == 2u ? 5u : PL_1W;  /* Low 1W, Mid 2.5W, High Max */
+    return (uint8_t)"\2\3\5\2"[old & 3u];             /* Low 1W, Mid 2.5W, High Max */
 }
 static inline uint32_t pl_cap(uint32_t lvl)          /* forced low: never above 1W, never raised */
 {
     return lvl < PL_1W ? lvl : PL_1W;
-}
-static inline uint32_t pl_old(uint32_t lvl)          /* back to 8.5e's Low / Mid / High, for older builds */
-{
-    return lvl <= PL_1W ? 0u : lvl == 3u ? 1u : 2u;
-}
-static inline uint32_t pl_word_level(uint32_t w, uint32_t old_txp)   /* the saved word (1-6), if the old Low / Mid / High */
-{                                                                    /* still matches it; else 8.5e's setting wins */
-    return w >= 1u && w <= PL_N && pl_old(w - 1u) == old_txp ? w - 1u : pl_from_old(old_txp);
 }
 #endif
