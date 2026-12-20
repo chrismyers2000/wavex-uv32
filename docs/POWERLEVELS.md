@@ -1,82 +1,72 @@
 # Transmit power levels
 
-WaveX gives the UV-32 six transmit power levels: **0.1W, 0.5W, 1W, 2.5W, 5W and Max**. Each is a value of the radio chip's power register (0x36), chosen from measurements on **one UV-32** (BK4819 chip). Your radio will be close to these numbers, not exactly on them.
+WaveX gives the UV-32 six transmit power levels: **0.1W, 0.5W, 1W, 2.5W, 5W and Max**.
 
-**On this page:** [What Max means](#what-max-really-means) · [At a glance](#at-a-glance) · [Stock vs WaveX](#stock-vs-wavex) · [How accurate are they?](#how-accurate-are-they) · [How the power register works](#how-the-power-register-works) · [How it was measured](#how-it-was-measured) · [All the data](#all-the-data)
+- **Max is the radio's own factory High**, read from the factory calibration in its memory chip, the same value Baofeng's firmware sends for High. Nothing goes above it.
+- **0.1W to 5W** are values of the radio chip's power register (0x36) measured on **one UV-32** (BK4819 chip), then moved by each radio's own factory calibration (below). Your radio will be close to these numbers, not exactly on them.
 
-## What "Max" really means
+**On this page:** [How the levels follow your radio](#how-the-levels-follow-your-radio) · [At a glance](#at-a-glance) · [What Max means](#what-max-means) · [How accurate are they?](#how-accurate-are-they) · [How the power register works](#how-the-power-register-works) · [How it was measured](#how-it-was-measured) · [All the data](#all-the-data)
 
-**Max is not 10 W.** The Max level asks the radio for everything it has on that band. How much comes out depends on the conditions. On the test radio no band reached the 10 W rating: the most was 5.24 W at 144 MHz and 8.54 W at 433 MHz.
+## How the levels follow your radio
 
-What moves it:
+Every UV-32 is calibrated at the factory: its memory chip holds a power table with a Low, Mid and High value for each band and frequency step. WaveX reads it each time it transmits:
 
-- **Frequency.** The same setting gave 5.24 W to 8.54 W depending on the band (measured).
-- **Battery charge.** At about 50 % charge, the top end was 0.9 to 1.3 dB lower than with a charged battery (measured). An old or worn battery sags more under load.
-- **Filtering and matching inside the radio.** After the power amplifier, the signal goes through matching networks and a low-pass filter that removes harmonics. These are designed for the 2 m and 70 cm bands, so output falls away from the frequencies they are tuned for (general radio design, not measured on its own here).
-- **The antenna.** Power is quoted into a perfect 50 Ω load. A poorly matched antenna reflects part of it back.
-- **Heat.** A long transmission warms the amplifier and output can drop (not measured here: each key-up was 1.5 s).
-- **The radio itself.** Parts vary from one radio to the next; these numbers come from one UV-32.
+- **Max** = the factory High at that frequency.
+- **0.1W to 5W** = the bias measured on the test radio, moved up or down by how far your radio's factory Low is from the test radio's (`0x73`; `0x84` on 220 MHz). A radio that needs more bias for the same power was calibrated with a higher Low, so it gets more bias here too.
+- **A level that would reach the factory High is Max.** On the test radio that is 2.5W and 5W on 220 MHz, where the factory High is about 2.2 W.
+- **No readable table** (an empty or wiped memory chip): the measured values as they are, with High at the factory program's own default (`0xC8FF`).
+- GMRS channels 1-7 and a nearly empty battery stay at 1W or below.
+
+The name line on the home screen shows the level that really goes out at the frequency you are on, so on 220 MHz a 5W setting shows **Max**.
 
 ## At a glance
 
-What each level measured on the test radio. WaveX uses the column for the range you transmit in.
+WaveX 9.2 on the test radio, one key-up per level (2026-12-20). "(Max)": the level is above the factory High there, so Max is sent.
 
-| Level | 136–148 MHz<br><sub>measured at 144</sub> | 148–197 MHz<br><sub>measured at 151.82</sub> | 197–330 MHz<br><sub>measured at 220</sub> | 330–450 MHz<br><sub>measured at 433</sub> | 450–520 MHz<br><sub>measured at 462</sub> |
+![The six levels on five frequencies, WaveX 9.2 on the test radio](img/power/levels-9.2.png)
+
+| Level | 144 MHz | 151.82 MHz | 220 MHz | 433 MHz | 462 MHz |
 |---|---:|---:|---:|---:|---:|
-| **0.1W** | 110 mW | 102 mW | 103 mW | 104 mW | 98 mW |
-| **0.5W** | 502 mW | 532 mW | 503 mW | 520 mW | 490 mW |
-| **1W** | 1.00 W | 1.02 W | 1.01 W | 1.04 W | 979 mW |
-| **2.5W** | 2.52 W | 2.51 W | 2.54 W | 2.59 W | 2.46 W |
-| **5W** | 5.20 W | 5.32 W | 5.07 W | 5.16 W | 4.90 W |
-| **Max** | 5.24 W | 7.51 W | 6.34 W | 8.54 W | 8.06 W |
+| **0.1W** | 97 mW | 99 mW | 99 mW | 91 mW | 97 mW |
+| **0.5W** | 488 mW | 498 mW | 500 mW | 512 mW | 487 mW |
+| **1W** | 973 mW | 994 mW | 997 mW | 911 mW | 972 mW |
+| **2.5W** | 2.44 W | 2.23 W | 2.23 W (Max) | 2.29 W | 2.44 W |
+| **5W** | 4.88 W | 4.44 W | 2.23 W (Max) | 4.56 W | 4.87 W |
+| **Max** | 4.88 W | 6.27 W | 2.23 W | 5.75 W | 6.13 W |
 
-<details><summary><b>Register values</b> (register 0x36, per level and band)</summary>
+<details><summary><b>Register values sent</b> (register 0x36)</summary>
 
 | Level | 144 MHz | 151.82 MHz | 220 MHz | 433 MHz | 462 MHz |
 |---|---:|---:|---:|---:|---:|
 | **0.1W** | `0x48D7` | `0x46D7` | `0x00C7` | `0x41D7` | `0x3FD7` |
 | **0.5W** | `0x5BD7` | `0x58D7` | `0x5CC7` | `0x59D7` | `0x53D7` |
 | **1W** | `0x67D7` | `0x65D7` | `0x73D7` | `0x69D7` | `0x63D7` |
-| **2.5W** | `0x7FD7` | `0x80D7` | `0xA3D7` | `0x91D7` | `0x86D7` |
-| **5W** | `0xA0D7` | `0xA0D7` | `0xE1D7` | `0xC4D7` | `0xB6D7` |
-| **Max** | `0xC0D7` | `0xFFD7` | `0xFFC7` | `0xFFD7` | `0xF8FF` |
+| **2.5W** | `0x7FD7` | `0x80D7` | `0xA0FF` | `0x91D7` | `0x86D7` |
+| **5W** | `0xA0D7` | `0xA0D7` | `0xA0FF` | `0xC4D7` | `0xB6D7` |
+| **Max** | `0xD7FF` | `0xDCFF` | `0xA0FF` | `0xDCFF` | `0xDCFF` |
+
+The test radio's factory High is `0xD7` at 144 MHz, `0xDC` at 151.82, 433 and 462 MHz, and `0xA0` at 220 MHz; its factory Low is `0x73` (`0x84` at 220 MHz). Max is sent with gain `FF`, as the factory High is.
 
 </details>
 
-## Stock vs WaveX
+## What Max means
 
-The stock firmware had three levels, with one register value each on every band. Each line below is one level, followed across the bands: the WaveX levels stay level, the stock ones wander.
+**Max is not 10 W.** It is what the factory calibrated as High. On the test radio that was 4.9 W at 144 MHz, 5.8 to 6.3 W at 151.82, 433 and 462 MHz, and 2.2 W at 220 MHz. At 144 MHz Max and 5W come out the same.
 
-![Stock Low, Mid and High against the six WaveX levels, per band](img/power/stock-vs-wavex.png)
+What moves it:
 
-- **Stock Low** gave 577 mW to 919 mW depending on the band. WaveX **1W** is within 0.5 dB of 1 W on every band.
-- **Stock Mid** gave anything from 1.82 W to 4.03 W. WaveX **2.5W** and **5W** split that range into two steps that land in the same place on every band.
-- **Stock High** left power unused on 220 MHz (+2.0 dB with WaveX Max), 433 MHz (+1.5 dB with WaveX Max), 462 MHz (+1.0 dB with WaveX Max). On 144 MHz and 151.82 MHz both reach the band's maximum.
-- **0.1W and 0.5W are new.** The stock firmware could not go below Low.
-
-<details><summary><b>The numbers behind the chart</b></summary>
-
-Keyed through the finished firmware on one day and battery; each value is the median of 1 to 5 key-ups. The top end is a little lower than in [At a glance](#at-a-glance) because the battery was weaker that day.
-
-| | 144 MHz | 151.82 MHz | 220 MHz | 433 MHz | 462 MHz |
-|---|---:|---:|---:|---:|---:|
-| Stock Low `0x64D7` | 807 mW | 919 mW | 577 mW | 744 mW | 891 mW |
-| Stock Mid `0x96FF` | 4.03 W | 3.66 W | 1.82 W | 2.35 W | 2.82 W |
-| Stock High `0xC8FF` | 4.52 W | 5.80 W | 3.64 W | 4.70 W | 5.01 W |
-| **WaveX 0.1W** | 90 mW | 91 mW | 97 mW | 94 mW | 89 mW |
-| **WaveX 0.5W** | 509 mW | 460 mW | 488 mW | 472 mW | 447 mW |
-| **WaveX 1W** | 1.02 W | 932 mW | 973 mW | 941 mW | 891 mW |
-| **WaveX 2.5W** | 2.27 W | 2.31 W | 2.31 W | 2.36 W | 2.24 W |
-| **WaveX 5W** | 4.54 W | 4.60 W | 4.60 W | 4.71 W | 4.47 W |
-| **WaveX Max** | 4.54 W | 6.50 W | 5.77 W | 6.64 W | 6.31 W |
-
-</details>
+- **Frequency.** The factory table has its own value for each frequency step, and output also falls away from the frequencies the radio's filters are tuned for.
+- **Battery charge.** At about 50 % charge, the top end was 0.9 to 1.3 dB lower than with a charged battery (measured). An old or worn battery sags more under load.
+- **The antenna.** Power is quoted into a perfect 50 Ω load. A poorly matched antenna reflects part of it back.
+- **Heat.** A long transmission warms the amplifier and output can drop (not measured here: each key-up was 1.5 s).
+- **The radio itself.** Parts vary from one radio to the next.
 
 ## How accurate are they?
 
-- **On target:** 0.1W to 5W are within 0.5 dB of their target on every band (1 dB is about 25 % in watts).
+- **On target:** in the first measurement (register sweeps, 2026-12-06), 0.1W to 5W were within 0.5 dB of their target on every band (1 dB is about 25 % in watts).
 - **They repeat:** every chosen value was keyed again at the end; 0.1W to 2.5W came back within 0.5 dB.
-- **The battery moves the top end:** at about 50 % charge, Max was 0.9 to 1.3 dB lower. The low levels do not change.
+- **The battery moves the top end:** at about 50 % charge, the highest register values gave 0.9 to 1.3 dB less. The low levels do not change.
+- **Through the 9.2 firmware** (above), 0.1W to 5W came within 0 to 0.8 dB of the first measurement, most within 0.5 dB.
 - **One radio:** another UV-32 will be close, not exact.
 
 <details><summary><b>Chart: each level against its target</b></summary>
@@ -99,19 +89,6 @@ Keyed through the finished firmware on one day and battery; each value is the me
 
 </details>
 
-<details><summary><b>Table: Max at different battery charge</b></summary>
-
-The first sweep started with a full battery and was at 72 % or more for every chosen value.
-
-| Band | Max register | First sweep | Battery 72 % | Battery about 50 % |
-|---|---|---:|---:|---:|
-| 144 MHz | `0xC0D7` | 5.24 W | – | 4.25 W |
-| 151.82 MHz | `0xFFD7` | 7.51 W | – | 6.14 W |
-| 220 MHz | `0xFFC7` | 6.34 W | – | – |
-| 433 MHz | `0xFFD7` | 8.54 W | – | 6.26 W |
-| 462 MHz | `0xF8FF` | 8.06 W | 6.88 W | 5.96 W |
-
-</details>
 
 ## How the power register works
 
@@ -132,7 +109,7 @@ Output against bias, gain byte `D7`:
 - **144 and 151.82 MHz:** nothing below bias `0x40`, then a steady rise up to the band's maximum.
 - **433 and 462 MHz:** a floor of 60-80 mW at low bias, then a steady rise.
 - **220 MHz:** about 0.75 W comes out even at bias `0x00`, so its 0.1W and 0.5W use lower gain bits instead.
-- **The top:** 144 MHz 5.24 W, 151.82 MHz 7.51 W, 220 MHz 6.34 W, 433 MHz 8.54 W, 462 MHz 8.06 W. Past that, more bias or gain changes nothing: the amplifier is at its limit.
+- **The top:** 144 MHz 5.24 W, 151.82 MHz 7.51 W, 220 MHz 6.34 W, 433 MHz 8.54 W, 462 MHz 8.06 W. Past that, more bias or gain changes nothing: the amplifier is at its limit. WaveX does not go there: Max stays at the factory High.
 
 Gain `D7` (solid) against `FF` (dashed):
 
@@ -178,7 +155,7 @@ Bit 6 clear at 433 MHz, against the same value with bit 6 set:
 
 ## All the data
 
-Every reading is in [`data/power_levels.csv`](data/power_levels.csv) (one row per key-up: frequency, register, bias, gain byte, raw tinySA dBm, attenuator loss, output dBm and W, kind of shot, battery %). The tables below are the same data, laid out. The key-ups through the finished firmware (six levels and the stock values) are in [`data/firmware_check.csv`](data/firmware_check.csv).
+Every reading is in [`data/power_levels.csv`](data/power_levels.csv) (one row per key-up: frequency, register, bias, gain byte, raw tinySA dBm, attenuator loss, output dBm and W, kind of shot, battery %). The tables below are the same data, laid out. The key-ups through WaveX 9.2 (the table at the top) are in [`data/firmware_9.2.csv`](data/firmware_9.2.csv).
 
 <details><summary><b>Bias sweep, every value</b> (output in watts)</summary>
 
