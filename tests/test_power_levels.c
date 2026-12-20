@@ -20,6 +20,28 @@ int main(void)
     assert(pl_reg(5, 15182000) == pl_tab[1][5]);
     for (unsigned b = 0; b < 5; b++)                  /* Max never asks for less bias than 5W (it is the band's maximum) */
         assert((pl_tab[b][5] >> 8) >= (pl_tab[b][4] >> 8));
+    /* calibration: the test radio's own factory Low / High bias at 144, 151.82, 220, 433, 462 MHz */
+    static const unsigned f5[5] = { 14400000, 15182000, 22000000, 43300000, 46200000 };
+    static const unsigned lo5[5] = { 0x73, 0x73, 0x84, 0x73, 0x73 }, hi5[5] = { 0xD7, 0xDC, 0xA0, 0xDC, 0xDC };
+    for (unsigned b = 0; b < 5; b++)
+        for (unsigned l = 0; l < PL_N; l++) {
+            unsigned r = pl_cal(l, f5[b], lo5[b], hi5[b]);
+            if (l == PL_MAX || (b == 2 && l >= 3))   /* Max, and 2.5W / 5W on 220 (above its factory High): factory High */
+                assert(r == (hi5[b] << 8 | 0xFFu) && pl_used(l, f5[b], lo5[b], hi5[b]) == PL_MAX);
+            else                                   /* else exactly what was measured on that radio */
+                assert(r == pl_tab[b][l] && pl_used(l, f5[b], lo5[b], hi5[b]) == l);
+        }
+    assert(pl_cal(2, 14400000, 0x77, 0xD7) == pl_tab[0][2] + 0x400u);   /* a radio whose Low is 4 higher: 4 more bias */
+    assert(pl_cal(1, 43300000, 0x6B, 0xDC) == pl_tab[3][1] - 0x800u);
+    assert(pl_cal(0, 22000000, 0x70, 0xA0) == 0x00C7u);                  /* never below bias 0 */
+    assert(pl_cal(4, 46200000, 0x73, 0xB0) == 0xB0FFu && pl_used(4, 46200000, 0x73, 0xB0) == PL_MAX);   /* 5W at B6 > B0 */
+    assert(pl_cal(99, 14400000, 0x73, 0xD7) == pl_tab[0][PL_1W]);
+    /* no table: the measured values, Max = 9.0's own fallback High 0xC8FF, nothing above it */
+    assert(pl_cal(PL_MAX, 14400000, 0, 0) == 0xC8FFu && pl_cal(4, 14400000, 0, 0) == pl_tab[0][4]);
+    assert(pl_cal(4, 22000000, 0, 0) == 0xC8FFu && pl_cal(3, 22000000, 0, 0) == pl_tab[2][3]);
+    for (unsigned b = 0; b < 5; b++)                  /* the levels never step down */
+        for (unsigned l = 1; l < PL_N; l++)
+            assert((pl_cal(l, f5[b], lo5[b], hi5[b]) >> 8) >= (pl_cal(l - 1, f5[b], lo5[b], hi5[b]) >> 8));
     assert(!strcmp(pl_name[0], "0.1W") && !strcmp(pl_name[3], "2.5W") && !strcmp(pl_name[5], "Max"));
     printf("power_levels OK\n");
     return 0;

@@ -555,10 +555,11 @@ static void ln_clear(uint32_t n)
         ln[i] = i < n ? ' ' : 0;
 }
 
-static void ln_str(uint32_t at, const char *s)
+static uint32_t ln_str(uint32_t at, const char *s)   /* returns where it stopped */
 {
     while (*s && at < sizeof ln - 1)
         ln[at++] = *s++;
+    return at;
 }
 
 static void ln_num(uint32_t at, uint32_t v, uint32_t n, char pad)
@@ -1060,8 +1061,8 @@ static const uint16_t themes[] = { 0x2EB7, 0x262B, 0xFE62, 0xF7BE, 0x3C1E };
 
 #define TXLED     (1u << 6)                       /* PC6: red lamp */
 #define TX_LIMIT  11250u                          /* key scans of 16 ms: 3 minutes */
-/* Register 0x36 for the six power levels (0.1W to Max), per band: see power_levels.h. These are fixed values
-   measured on one radio; 9.0's reading of each radio's own factory power table is not used for them. */
+/* Register 0x36 for the six power levels (0.1W to Max), per band: see power_levels.h. Measured on one radio, then
+   moved by each radio's own factory power table (tx_level); Max is the factory High. */
 #include "power_levels.h"
 static uint8_t cal_mic, cal_dcs, cal_ok;           /* 9.0: this radio's own factory calibration (memory chip 0xF210, 0xF212; 0 = none);
                                                       cal_ok: its power table at 0xF000 looks like one */
@@ -1121,25 +1122,42 @@ static uint32_t pwr_set(void)                      /* the level chosen here: the
 {
     return mode == M_CH && (ch_mp & 3u) ? pl_from_old((ch_mp & 3u) - 1u) : pwr;
 }
+static uint32_t xf_dead;
+/* 9.0: this radio's own factory power table, as the factory reads it (routine 0x0800F1B4): memory chip
+   0xF000 + 16 x (row), row = band + 4 x level (level 0 high, 1 mid, 2 low; band 0 UHF, 1 VHF, 2 200-260 MHz),
+   entry (MHz - 400) / 10, (MHz - 130) / 3, (MHz - 200) / 5. The bias byte of that level at f; 0 = none (no table,
+   or a byte the factory could not have written: an empty or wiped chip). pl_cal() builds the six levels on it. */
+static uint32_t cal_byte(uint32_t a)
+{
+    uint32_t v = *(uint8_t *)xr(a, 1, 3);
+    return v >= 0x20u && v < 0xFFu ? v : 0;
+}
+static uint32_t pa_val;                            /* register 0x36 for tx_level()'s last answer */
 static uint32_t tx_level(uint32_t f)
 {
-    uint32_t r = 0, l = pwr_set();
-    if (au_cb_tx(f)) return pl_cap(l);
+    uint32_t r = 0, l = pwr_set(), lo = 0, hi = 0, mhz, b, i;
     if (f >= 46255000u && f <= 46272500u)
         udiv(f - 46255000u, 2500, &r);
-    if (r || (batt && batt_bar() < 4u))
-        return pl_cap(l);
-    return l;
+    if (au_cb_tx(f) || r || (batt && batt_bar() < 4u))
+        l = pl_cap(l);
+    static const uint8_t from[3] = { 200, 130, 200 }, step[3] = { 10, 3, 5 }, last[3] = { 12, 15, 12 };   /* UHF from 400 */
+    mhz = udiv(f, 100000, &r);
+    b = f < 19000000u ? 1u : f < 33000000u ? 2u : 0u;
+    i = mhz > from[b] * (b ? 1u : 2u) ? udiv(mhz - from[b] * (b ? 1u : 2u), step[b], &r) : 0;
+    if (i > last[b])
+        i = last[b];
+    if (cal_ok && !xf_dead) {                      /* checked at start-up (chx_init): high >= mid >= low on 2 m and 70 cm */
+        hi = cal_byte(0xF000u + b * 16u + i);
+        lo = cal_byte(0xF080u + b * 16u + i);
+    }
+    pa_val = pl_cal(l, f, lo, hi);
+    return pa_val == ((hi ? hi : 0xC8u) << 8 | 0xFFu) ? PL_MAX : l;   /* Max where the level would reach the factory High */
 }
 static uint32_t tx_lvl;                            /* the level this transmission started with (for the screen) */
-/* 9.0: register 0x36 from this radio's own factory power table, as the factory reads it (routine 0x0800F1B4):
-   memory chip 0xF000 + 16 x (row), row = band + 4 x level (level 0 high, 1 mid, 2 low; band 0 UHF, 1 VHF,
-   2 200-260 MHz), entry (MHz - 400) / 10, (MHz - 130) / 3, (MHz - 200) / 5; gain FF for high and mid, D7 for
-   low. A byte the factory could not have written (an empty or wiped chip) leaves the built-in values. */
 static uint32_t pa_reg(uint32_t f)
 {
     tx_lvl = tx_level(f);
-    return pl_reg(tx_lvl, f);
+    return pa_val;
 }
 static void pwr_old(void)                          /* the old 2-bit field, so an older build still finds a level */
 {
@@ -2096,13 +2114,11 @@ static void bar_power(void)                        /* far left of the home scree
         lcd_rect(0, 0, 42, 22, C_BAR);
         return;
     }
+    char b[5] = "    ";
     const char *s = pl_name[tx_level(tx_freq())];
-    uint32_t w = slen(s) * F_S8.w;
-    lcd_rect(0, 0, 4, 22, C_BAR);                  /* painted around the text, not under it */
-    lcd_rect(4, 0, 38, 3, C_BAR);
-    lcd_rect(4, 3u + F_S8.h, 38, 22u - 3u - F_S8.h, C_BAR);
-    lcd_rect(4u + w, 3, 38u - w, F_S8.h, C_BAR);
-    text(&F_S8, 4, 3, s, C_DIM, C_BAR);
+    for (uint32_t i = 0; s[i]; i++)
+        b[i] = s[i];
+    text(&F_S8, 4, 3, b, C_DIM, C_BAR);            /* always four cells: covers the last one, nothing cleared first */
 }
 
 static void status_top(uint32_t level)          /* time left; percent, signal, battery right */
@@ -2773,24 +2789,21 @@ static void side_act(uint32_t a)
     } else if (a == 0x84u)
         zone_step();
     else if (a == 0x86u) {                         /* 8.5: transmit power; six levels, 0.1W > ... > Max */
-        char t[16] = "TX power ";                  /* the name line shows 15 characters */
-        uint32_t n = 9, used;
+        uint32_t used, at = 0;
         pwr = pwr_set();                           /* from the level really in use */
         pwr = pwr + 1u < PL_N ? pwr + 1u : 0;
         ch_mp &= ~3u;                              /* 8.6: the choice wins over the channel's stored power until the next channel (#32) */
         pwr_save();
-        if ((used = tx_level(tx_freq())) != pwr)  /* a 1W cap applies here: "5W, here 1W" */
-            n = 0;
-        for (uint32_t i = 0; pl_name[pwr][i]; i++)
-            t[n++] = pl_name[pwr][i];
-        if (used != pwr) {
-            for (const char *h = ", here "; *h; h++)
-                t[n++] = *h;
-            for (uint32_t i = 0; pl_name[used][i]; i++)
-                t[n++] = pl_name[used][i];
+        ln_clear(21);                              /* as note() does; the name line shows 15 characters */
+        if ((used = tx_level(tx_freq())) == pwr)
+            at = ln_str(0, "TX power ");
+        at = ln_str(at, pl_name[pwr]);
+        if (used != pwr)                           /* a 1W cap or the factory High applies here: "5W, here Max" */
+            ln_str(ln_str(at, ", here "), pl_name[used]);
+        if (!in_menu) {
+            name_put(C_ORNG);
+            sq_note = 90;
         }
-        t[n] = 0;
-        note(t);
         bar_power();
     } else if (a == 0x87u) {                       /* 9.0e: channels <-> VFO (out of FM broadcast: back to where it was) */
         scanning = 0;

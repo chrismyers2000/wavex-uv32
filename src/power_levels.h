@@ -1,16 +1,17 @@
 /* Six transmit power levels, 0.1 W to Max, as register 0x36 values per band (bias in the top
  * byte, gain below). Measured on one UV-32 (4819 chip) with the battery 72 % or more charged, through 30 + 40 dB of
- * attenuators (loss measured at each frequency) into a tinySA, at 144, 151.82, 220, 433 and 462 MHz:
- * other radios will be close, not exact.
+ * attenuators (loss measured at each frequency) into a tinySA, at 144, 151.82, 220, 433 and 462 MHz.
+ * Each radio moves them by its own factory calibration (pl_cal): Max is its factory High.
  * Frequencies are in 10 Hz units, as everywhere in main.c. */
 #ifndef WAVEX_POWER_LEVELS_H
 #define WAVEX_POWER_LEVELS_H
 #include <stdint.h>
 #define PL_N  6u                                   /* 0.1W 0.5W 1W 2.5W 5W Max */
+#define PL_MAX 5u                                  /* the radio's factory High */
 #define PL_1W 2u                                   /* the default, and the cap wherever power is forced low */
 static const char *const pl_name[PL_N] = { "0.1W", "0.5W", "1W", "2.5W", "5W", "Max" };
 /* rows: 136-148 MHz (measured at 144), 148-197 (151.82, MURS), 197-330 (220), 330-450 (433), 450-520 (462).
- * Max is each band's highest output on the test radio (no band reached 10 W); see docs/POWERLEVELS.md. */
+ * Max here is each band's highest output on the test radio; pl_cal uses the factory High instead. See docs/POWERLEVELS.md. */
 static const uint16_t pl_tab[5][PL_N] = {
     { 0x48D7, 0x5BD7, 0x67D7, 0x7FD7, 0xA0D7, 0xC0D7 },
     { 0x46D7, 0x58D7, 0x65D7, 0x80D7, 0xA0D7, 0xFFD7 },
@@ -25,6 +26,30 @@ static inline uint32_t pl_band(uint32_t f)          /* the nearest measured band
 static inline uint32_t pl_reg(uint32_t lvl, uint32_t f)
 {
     return pl_tab[pl_band(f)][lvl < PL_N ? lvl : PL_1W];
+}
+/* The test radio's factory Low bias at each row's measured frequency (memory chip 0xF000 table, read 2026-12-14). */
+static const uint8_t pl_ref[5] = { 0x73, 0x73, 0x84, 0x73, 0x73 };
+/* Register 0x36 for level lvl at f on a radio whose factory power table gives Low bias lo and High bias hi there
+ * (0 = not known): the measured value, its bias moved by how far this radio's Low is from the test radio's, gain as
+ * measured. Max, and anything that would reach the High bias, is the factory High itself (gain FF, as 9.0 sends it).
+ * Without a table: the measured values, and 9.0's own fallback High 0xC8FF as the top. */
+static inline uint32_t pl_cal(uint32_t lvl, uint32_t f, uint32_t lo, uint32_t hi)
+{
+    uint32_t b = pl_band(f), t;
+    int32_t bias;
+    if (lvl >= PL_N)
+        lvl = PL_1W;
+    t = pl_tab[b][lvl];
+    bias = (int32_t)(t >> 8) + (lo ? (int32_t)lo - (int32_t)pl_ref[b] : 0);
+    if (!hi)
+        hi = 0xC8u;
+    if (lvl == PL_MAX || bias >= (int32_t)hi)
+        return hi << 8 | 0xFFu;
+    return (uint32_t)(bias < 0 ? 0 : bias) << 8 | (t & 0xFFu);
+}
+static inline uint32_t pl_used(uint32_t lvl, uint32_t f, uint32_t lo, uint32_t hi)   /* the level that really goes out */
+{
+    return pl_cal(lvl, f, lo, hi) == ((hi ? hi : 0xC8u) << 8 | 0xFFu) ? PL_MAX : lvl < PL_N ? lvl : PL_1W;
 }
 static inline uint32_t pl_from_old(uint32_t old)     /* 8.5e Low / Mid / High (0-2), also a channel's own power */
 {
