@@ -2418,7 +2418,7 @@ static void name_put(uint32_t color)              /* ln, left in the card where 
     uint32_t n = 15, y = theme != THEME_AU_LIGHT ? Y_NAME : Y_NAME + 7u;
     while (n && (ln[n - 1u] == ' ' || !ln[n - 1u])) n--;
     ln[n] = 0;
-    lcd_rect(14, Y_NAME, 190, theme != THEME_AU_LIGHT ? 22u : 36u, C_TILE);   /* 8.5c: AU Light has two lines here */
+    lcd_rect(14, Y_NAME, 194, theme != THEME_AU_LIGHT ? 22u : 36u, C_TILE);   /* 8.5c: AU Light has two lines here */
     if (theme != THEME_AU_LIGHT && mode != M_FM && !txing && tx_ok()) {   /* 9.1: the power level where the radio may
                                                       transmit (AU Light has its frequency there) */
         uint32_t v;
